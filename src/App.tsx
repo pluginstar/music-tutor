@@ -54,6 +54,7 @@ export function App() {
 
   // Shared Drum Sequencer State
   const [activeBeatId, setActiveBeatId] = useState<string>(INITIAL_BEAT.id);
+  const [isCustomBeat, setIsCustomBeat] = useState<boolean>(false);
   const [drumPattern, setDrumPattern] = useState<DrumPattern>(() =>
     cloneDrumPattern(INITIAL_BEAT.pattern)
   );
@@ -205,6 +206,7 @@ export function App() {
 
   const handleLoadBeatPreset = (preset: BeatPreset, alsoLoadProgression = false) => {
     setActiveBeatId(preset.id);
+    setIsCustomBeat(false);
     setDrumPattern(cloneDrumPattern(preset.pattern));
     setGroove({
       bpm: preset.bpm,
@@ -226,31 +228,29 @@ export function App() {
     }
   };
 
-  const handleLoadProgressionPreset = (preset: ProgressionPreset, alsoLoadBeat = true) => {
+  const handleLoadProgressionPreset = (preset: ProgressionPreset) => {
     setActivePresetId(preset.id);
     setKeyRoot(preset.keyRoot);
     setSlots(cloneSlots(preset.slots));
-
-    if (alsoLoadBeat) {
-      const matchedBeat = BEAT_PRESETS.find((b) => b.id === preset.recommendedBeatId);
-      if (matchedBeat) {
-        setActiveBeatId(matchedBeat.id);
-        setDrumPattern(cloneDrumPattern(matchedBeat.pattern));
-        setGroove({
-          bpm: preset.bpm,
-          swing: matchedBeat.swing,
-          snareLaybackMs: matchedBeat.snareLaybackMs,
-          hatDriftMs: matchedBeat.hatDriftMs,
-        });
-        return;
-      }
-    }
-
     setGroove((prev) => ({
       ...prev,
       bpm: preset.bpm,
       swing: preset.swing,
     }));
+  };
+
+  const handleLoadMatchedBeat = (preset: ProgressionPreset) => {
+    const matchedBeat = BEAT_PRESETS.find((b) => b.id === preset.recommendedBeatId);
+    if (!matchedBeat) return;
+    setActiveBeatId(matchedBeat.id);
+    setIsCustomBeat(false);
+    setDrumPattern(cloneDrumPattern(matchedBeat.pattern));
+    setGroove({
+      bpm: preset.bpm,
+      swing: matchedBeat.swing,
+      snareLaybackMs: matchedBeat.snareLaybackMs,
+      hatDriftMs: matchedBeat.hatDriftMs,
+    });
   };
 
   const handleSendToLab = (
@@ -267,8 +267,9 @@ export function App() {
 
   const activeProgressionTitle =
     PROGRESSION_PRESETS.find((p) => p.id === activePresetId)?.title ?? '커스텀 코드진행';
-  const activeBeatName =
-    BEAT_PRESETS.find((b) => b.id === activeBeatId)?.name ?? 'Custom Beat';
+  const activeBeatName = isCustomBeat
+    ? `${BEAT_PRESETS.find((b) => b.id === activeBeatId)?.name ?? 'Custom'} (수정됨)`
+    : (BEAT_PRESETS.find((b) => b.id === activeBeatId)?.name ?? 'Custom Beat');
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -320,6 +321,8 @@ export function App() {
             slots={slots}
             keyRoot={keyRoot}
             activePresetId={activePresetId}
+            activeBeatId={activeBeatId}
+            isCustomBeat={isCustomBeat}
             isPlaying={isPlaying}
             playingChordIndex={playingChordIndex}
             instrumentMode={instrumentMode}
@@ -334,6 +337,7 @@ export function App() {
             }}
             onKeyRootChange={setKeyRoot}
             onLoadPreset={handleLoadProgressionPreset}
+            onLoadMatchedBeat={handleLoadMatchedBeat}
             onTogglePlay={handleToggleProgressionPlay}
           />
         )}
@@ -352,7 +356,10 @@ export function App() {
             keyRoot={keyRoot}
             activeProgressionId={activePresetId}
             playingChordIndex={playingChordIndex}
-            onPatternChange={setDrumPattern}
+            onPatternChange={(next) => {
+              setIsCustomBeat(true);
+              setDrumPattern(next);
+            }}
             onSelectBeatPreset={handleLoadBeatPreset}
             onToggleMute={(track) =>
               setTrackMutes((prev) => ({ ...prev, [track]: !prev[track] }))
@@ -362,7 +369,7 @@ export function App() {
             }
             onGrooveChange={handleGrooveChange}
             onMixerChange={handleMixerChange}
-            onLoadProgression={(preset) => handleLoadProgressionPreset(preset, false)}
+            onLoadProgression={handleLoadProgressionPreset}
             onTogglePlay={handleToggleBeatOnlyPlay}
           />
         )}

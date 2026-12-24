@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowDownUp,
+  AudioLines,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -13,6 +14,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { audioEngine } from '../audio/audioEngine';
+import { BEAT_PRESETS } from '../data/beats';
 import {
   CHORD_QUALITIES,
   GUITAR_STRING_NAMES,
@@ -46,6 +48,8 @@ interface ProgressionLabProps {
   slots: ChordSlot[];
   keyRoot: number;
   activePresetId: string | null;
+  activeBeatId: string;
+  isCustomBeat: boolean;
   isPlaying: boolean;
   playingChordIndex: number;
   instrumentMode: InstrumentViewMode;
@@ -57,6 +61,7 @@ interface ProgressionLabProps {
   onSlotsChange: (next: ChordSlot[]) => void;
   onKeyRootChange: (nextKey: number) => void;
   onLoadPreset: (preset: ProgressionPreset) => void;
+  onLoadMatchedBeat: (preset: ProgressionPreset) => void;
   onTogglePlay: () => void;
 }
 
@@ -84,6 +89,8 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
   slots,
   keyRoot,
   activePresetId,
+  activeBeatId,
+  isCustomBeat,
   isPlaying,
   playingChordIndex,
   instrumentMode,
@@ -95,6 +102,7 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
   onSlotsChange,
   onKeyRootChange,
   onLoadPreset,
+  onLoadMatchedBeat,
   onTogglePlay,
 }) => {
   const [genreFilter, setGenreFilter] = useState<(typeof GENRE_FILTERS)[number]>('전체');
@@ -310,21 +318,40 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
         </div>
 
         {/* Active Preset Harmonic Analysis Bar */}
-        {activePreset && (
-          <div className="rounded-xl bg-[#17181b] border border-[#2e3138] p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-1 flex-1 min-w-[240px]">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-bold text-[#e8a317]">{activePreset.title}</span>
-                <span className="text-[#838a97]">|</span>
-                <span className="font-mono text-[#c4cad4]">{activePreset.subtitle}</span>
+        {activePreset && (() => {
+          const isBeatMatched = !isCustomBeat && activeBeatId === activePreset.recommendedBeatId;
+          const recommendedBeatName =
+            BEAT_PRESETS.find((b) => b.id === activePreset.recommendedBeatId)?.name ?? '';
+          return (
+            <div className="rounded-xl bg-[#17181b] border border-[#2e3138] p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1 flex-1 min-w-[240px]">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-bold text-[#e8a317]">{activePreset.title}</span>
+                  <span className="text-[#838a97]">|</span>
+                  <span className="font-mono text-[#c4cad4]">{activePreset.subtitle}</span>
+                </div>
+                <p className="text-xs text-[#c4cad4] leading-relaxed">{activePreset.description}</p>
+                <p className="text-[11px] text-[#e8a317]">
+                  <strong>화성 분석:</strong> {activePreset.theoryTip}
+                </p>
               </div>
-              <p className="text-xs text-[#c4cad4] leading-relaxed">{activePreset.description}</p>
-              <p className="text-[11px] text-[#e8a317]">
-                <strong>화성 분석:</strong> {activePreset.theoryTip}
-              </p>
+              <button
+                type="button"
+                disabled={isBeatMatched}
+                title={recommendedBeatName ? `추천 비트: ${recommendedBeatName}` : undefined}
+                onClick={() => onLoadMatchedBeat(activePreset)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold shrink-0 transition-colors ${
+                  isBeatMatched
+                    ? 'bg-[#1c1d21] border-[#2e3138] text-[#5f6673] cursor-default'
+                    : 'bg-[#e8a317]/12 hover:bg-[#e8a317]/22 border-[#e8a317]/65 text-[#e8a317] cursor-pointer'
+                }`}
+              >
+                <AudioLines className="w-3.5 h-3.5" />
+                비트 프리셋 불러오기
+              </button>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </section>
 
       {/* 2. Interactive Progression Sequencer / Builder */}
