@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", "Noto Sans KR", -apple-system, sans-serif;
+  --font-sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-studio-bg: #17181b;
+  --color-studio-panel: #212327;
+  --color-studio-raised: #2b2d33;
+  --color-studio-border: #363942;
+  --color-studio-mustard: #e8a317;
+  --color-studio-green: #2ee66b;
+  --color-studio-red: #ff4747;
+  --color-studio-lemon: #f5e642;
+  --color-studio-white: #f5f7fa;
+  --color-studio-muted: #939aa6;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #17181b;
+    color: #f5f7fa;
+    overflow-x: hidden;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* Custom studio range sliders */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: #363942;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #e8a317;
+  border: 2px solid #17181b;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  background: #f5e642;
+}
+
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #e8a317;
+  border: 2px solid #17181b;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #17181b;
+}
+::-webkit-scrollbar-thumb {
+  background: #363942;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4b505c;
+}
