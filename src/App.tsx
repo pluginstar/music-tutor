@@ -83,12 +83,12 @@ export function App() {
   });
 
   const [epFx, setEpFx] = useState<EpFxSettings>({
-    tine: 0.6,
+    tine: 0.62,
     tremoloDepth: 0.3,
     tremoloRate: 3.4,
-    wobble: 0.22,
-    lpfCutoff: 3600,
-    reverb: 0.36,
+    wobble: 0.14,
+    lpfCutoff: 3900,
+    reverb: 0.34,
     strumMs: 22,
   });
 
@@ -144,8 +144,37 @@ export function App() {
   }, []);
 
   const handleTogglePlay = useCallback(() => {
-    void audioEngine.toggle();
-  }, []);
+    if (isPlaying) {
+      audioEngine.stop();
+      return;
+    }
+    const nextMixer: MixerSettings = { ...mixer, epEnabled: true, drumsEnabled: true };
+    setMixer(nextMixer);
+    audioEngine.setMixer(nextMixer);
+    void audioEngine.start();
+  }, [isPlaying, mixer]);
+
+  const handleToggleBeatOnlyPlay = useCallback(() => {
+    if (isPlaying) {
+      audioEngine.stop();
+      return;
+    }
+    const nextMixer: MixerSettings = { ...mixer, epEnabled: false, drumsEnabled: true };
+    setMixer(nextMixer);
+    audioEngine.setMixer(nextMixer);
+    void audioEngine.start();
+  }, [isPlaying, mixer]);
+
+  const handleToggleProgressionPlay = useCallback(() => {
+    if (isPlaying) {
+      audioEngine.stop();
+      return;
+    }
+    const nextMixer: MixerSettings = { ...mixer, epEnabled: true, drumsEnabled: false };
+    setMixer(nextMixer);
+    audioEngine.setMixer(nextMixer);
+    void audioEngine.start();
+  }, [isPlaying, mixer]);
 
   // Spacebar play/stop shortcut (ignores inputs/buttons/selects)
   useEffect(() => {
@@ -236,6 +265,11 @@ export function App() {
     setActiveTab('progression');
   };
 
+  const activeProgressionTitle =
+    PROGRESSION_PRESETS.find((p) => p.id === activePresetId)?.title ?? '커스텀 코드진행';
+  const activeBeatName =
+    BEAT_PRESETS.find((b) => b.id === activeBeatId)?.name ?? 'Custom Beat';
+
   return (
     <div className="min-h-screen flex flex-col">
       <HeaderTransport
@@ -247,6 +281,11 @@ export function App() {
         isPlaying={isPlaying}
         onTogglePlay={handleTogglePlay}
         currentDrumStep={currentDrumStep}
+        playingChordIndex={playingChordIndex}
+        progressionTitle={activeProgressionTitle}
+        slots={slots}
+        keyRoot={keyRoot}
+        beatName={activeBeatName}
         groove={groove}
         onGrooveChange={handleGrooveChange}
         mixer={mixer}
@@ -295,8 +334,7 @@ export function App() {
             }}
             onKeyRootChange={setKeyRoot}
             onLoadPreset={handleLoadProgressionPreset}
-            onTogglePlay={handleTogglePlay}
-            onJumpToSequencer={() => setActiveTab('sequencer')}
+            onTogglePlay={handleToggleProgressionPlay}
           />
         )}
 
@@ -325,7 +363,7 @@ export function App() {
             onGrooveChange={handleGrooveChange}
             onMixerChange={handleMixerChange}
             onLoadProgression={(preset) => handleLoadProgressionPreset(preset, false)}
-            onTogglePlay={handleTogglePlay}
+            onTogglePlay={handleToggleBeatOnlyPlay}
           />
         )}
       </main>

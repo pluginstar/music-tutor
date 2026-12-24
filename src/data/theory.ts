@@ -34,7 +34,7 @@ export const THEORY_CHAPTERS: TheoryChapter[] = [
   {
     id: 'extensions',
     stepNumber: '01',
-    title: '3화음에서 네오소울 컬러톤으로',
+    title: '3화음 → 네오소울 컬러톤',
     subtitle: '왜 7th · 9th · 11th · 13th를 쌓을까?',
     summary:
       '일반 팝의 기본 3화음(1-3-5)은 단정하지만 다소 평면적입니다. 네오소울과 로우파이는 3화음 위에 7음(감정의 깊이)과 9·11·13음(공기감과 여운)을 얹어 EP 특유의 따뜻하고 몽글한 질감을 만듭니다. 아래 코드를 왼쪽에서 오른쪽으로 눌러보며 건반·타브와 소리의 변화를 직접 비교해보세요.',
@@ -60,7 +60,7 @@ export const THEORY_CHAPTERS: TheoryChapter[] = [
   {
     id: 'diatonic',
     stepNumber: '02',
-    title: '다이아토닉 코드와 로마 숫자 읽기',
+    title: '다이아토닉 코드와 로마 숫자',
     subtitle: '키(Key) 하나를 알면 7개 코드의 역할이 보인다',
     summary:
       '메이저 스케일의 7개 음 위에 코드를 쌓으면 각 도수마다 고정된 성격(메이저/마이너/도미넌트/하프디미니쉬)이 생깁니다. 네오소울에서는 특히 IVmaj9, ii9, vim9, V13 네 가지가 핵심 주인공이며, 로마 숫자로 외워두면 어떤 키로 이조해도 바로 연주할 수 있습니다.',
@@ -158,7 +158,7 @@ export const THEORY_CHAPTERS: TheoryChapter[] = [
   {
     id: 'modal-interchange',
     stepNumber: '05',
-    title: '모달 인터체인지 (Borrowed Chords)',
+    title: '모달 인터체인지 (차용 화음)',
     subtitle: '밝은 메이저 안에 스며드는 새벽의 아련함',
     summary:
       '로우파이와 네오소울이 "행복하면서도 왠지 아련한" 이유! 같은 으뜸음(예: C 메이저 ↔ C 마이너)의 마이너 키에서 ivm9(Fm9), bVII13(Bb13), bVImaj9(Abmaj9), bIIImaj9(Ebmaj9) 코드를 슬쩍 빌려오기 때문입니다.',

@@ -3,8 +3,9 @@ import { Guitar, Piano, Sparkles, Volume2 } from 'lucide-react';
 import { audioEngine } from '../audio/audioEngine';
 import {
   CHORD_QUALITIES,
-  formatChordName,
+  getChordCategoryColor,
   getGuitarVoicings,
+  getNoteName,
   getPianoVoicing,
   getRecommendedGuitarVoicingIndex,
 } from '../data/chords';
@@ -45,7 +46,8 @@ export const InstrumentViewer: React.FC<InstrumentViewerProps> = ({
   contextBadge,
 }) => {
   const info = CHORD_QUALITIES[quality];
-  const chordName = formatChordName(root, quality, preferSharps);
+  const rootName = getNoteName(root, preferSharps);
+  const categoryColor = getChordCategoryColor(quality);
 
   const playCurrentChord = (arpeggio = false) => {
     let midis: number[];
@@ -71,7 +73,8 @@ export const InstrumentViewer: React.FC<InstrumentViewerProps> = ({
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 className="text-2xl sm:text-3xl font-mono font-bold tracking-tight text-[#f5f7fa]">
-              {chordName}
+              {rootName}
+              <span className={categoryColor}>{info.symbol}</span>
             </h3>
             {romanLabel && (
               <span className="px-2 py-0.5 rounded-md bg-[#e8a317]/15 border border-[#e8a317]/45 text-[#e8a317] font-mono text-xs font-semibold">
@@ -82,7 +85,7 @@ export const InstrumentViewer: React.FC<InstrumentViewerProps> = ({
               {info.koreanName}
             </span>
             {contextBadge && (
-              <span className="px-2 py-0.5 rounded-md bg-[#e8a317]/15 text-[#e8a317] text-xs font-medium">
+              <span className="text-[#e8a317] text-xs font-medium">
                 {contextBadge}
               </span>
             )}
@@ -100,7 +103,7 @@ export const InstrumentViewer: React.FC<InstrumentViewerProps> = ({
           <button
             type="button"
             onClick={() => playCurrentChord(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e8a317] hover:bg-[#f5b528] text-[#101113] font-semibold text-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e8a317]/12 hover:bg-[#e8a317]/22 border border-[#e8a317]/65 text-[#e8a317] font-semibold text-xs transition-colors cursor-pointer"
           >
             <Volume2 className="w-3.5 h-3.5" />
             {synthVoice === 'ep' ? 'EP 코드 듣기' : '기타 코드 듣기'}
@@ -108,7 +111,7 @@ export const InstrumentViewer: React.FC<InstrumentViewerProps> = ({
           <button
             type="button"
             onClick={() => playCurrentChord(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#2b2d33] hover:bg-[#34373f] border border-[#3f434e] text-[#f5f7fa] text-xs font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#2b2d33] hover:bg-[#34373f] border border-[#3f434e] text-[#c4cad4] text-xs font-medium transition-colors cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#e8a317]" />
             아르페지오
@@ -121,7 +124,7 @@ export const InstrumentViewer: React.FC<InstrumentViewerProps> = ({
               onClick={() => onSynthVoiceChange('ep')}
               className={`px-2 py-1 rounded-md cursor-pointer transition-colors ${
                 synthVoice === 'ep'
-                  ? 'bg-[#e8a317]/20 text-[#e8a317] font-semibold'
+                  ? 'bg-[#2b2d33] text-[#f5f7fa] font-semibold'
                   : 'text-[#939aa6] hover:text-[#f5f7fa]'
               }`}
             >
@@ -132,7 +135,7 @@ export const InstrumentViewer: React.FC<InstrumentViewerProps> = ({
               onClick={() => onSynthVoiceChange('guitar')}
               className={`px-2 py-1 rounded-md cursor-pointer transition-colors ${
                 synthVoice === 'guitar'
-                  ? 'bg-[#e8a317]/20 text-[#e8a317] font-semibold'
+                  ? 'bg-[#2b2d33] text-[#f5f7fa] font-semibold'
                   : 'text-[#939aa6] hover:text-[#f5f7fa]'
               }`}
             >

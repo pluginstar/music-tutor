@@ -10,7 +10,8 @@ import {
   Plus,
   Square,
 } from 'lucide-react';
-import { AppTab, EpFxSettings, GrooveSettings, MixerSettings } from '../types/music';
+import { formatChordName, shouldPreferSharps } from '../data/chords';
+import { AppTab, ChordSlot, EpFxSettings, GrooveSettings, MixerSettings } from '../types/music';
 
 interface HeaderTransportProps {
   activeTab: AppTab;
@@ -18,6 +19,11 @@ interface HeaderTransportProps {
   isPlaying: boolean;
   onTogglePlay: () => void;
   currentDrumStep: number;
+  playingChordIndex: number;
+  progressionTitle: string;
+  slots: ChordSlot[];
+  keyRoot: number;
+  beatName: string;
   groove: GrooveSettings;
   onGrooveChange: (next: Partial<GrooveSettings>) => void;
   mixer: MixerSettings;
@@ -39,6 +45,11 @@ export const HeaderTransport: React.FC<HeaderTransportProps> = ({
   isPlaying,
   onTogglePlay,
   currentDrumStep,
+  playingChordIndex,
+  progressionTitle,
+  slots,
+  keyRoot,
+  beatName,
   groove,
   onGrooveChange,
   mixer,
@@ -47,6 +58,7 @@ export const HeaderTransport: React.FC<HeaderTransportProps> = ({
   onEpFxChange,
 }) => {
   const activeBeat = currentDrumStep >= 0 ? Math.floor(currentDrumStep / 4) : -1;
+  const preferSharps = shouldPreferSharps(keyRoot);
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#363942] bg-[#17181b]/95 backdrop-blur-md">
@@ -220,6 +232,51 @@ export const HeaderTransport: React.FC<HeaderTransportProps> = ({
               VINYL
             </button>
           </div>
+        </div>
+
+        {/* Third Row: Active Chord Progression & Beat Style Readout */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5 border-t border-[#25272d] text-[11px]">
+          <button
+            type="button"
+            onClick={() => onTabChange('progression')}
+            className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-left cursor-pointer group min-w-0"
+          >
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#838a97]">
+              CHORD
+            </span>
+            <span className="font-semibold text-[#c4cad4] group-hover:text-[#f5f7fa] transition-colors">
+              {progressionTitle}
+            </span>
+            <span className="text-[#454954]">·</span>
+            <span className="font-mono flex flex-wrap items-center gap-1 text-[#939aa6]">
+              {slots.map((slot, idx) => {
+                const isLive = isPlaying && mixer.epEnabled && playingChordIndex === idx;
+                return (
+                  <React.Fragment key={slot.id}>
+                    {idx > 0 && <span className="text-[#4b505c]">→</span>}
+                    <span className={isLive ? 'text-[#e8a317] font-bold' : 'text-[#c4cad4]'}>
+                      {formatChordName(slot.root, slot.quality, preferSharps)}
+                    </span>
+                  </React.Fragment>
+                );
+              })}
+            </span>
+          </button>
+
+          <span className="hidden sm:inline-block h-3 w-px bg-[#363942]" aria-hidden="true" />
+
+          <button
+            type="button"
+            onClick={() => onTabChange('sequencer')}
+            className="flex items-center gap-2 text-left cursor-pointer group shrink-0"
+          >
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#838a97]">
+              BEAT
+            </span>
+            <span className="font-semibold text-[#c4cad4] group-hover:text-[#f5f7fa] transition-colors">
+              {beatName}
+            </span>
+          </button>
         </div>
       </div>
     </header>

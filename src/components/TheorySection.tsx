@@ -151,9 +151,9 @@ export const TheorySection: React.FC<TheorySectionProps> = ({
                     : 'bg-transparent border-transparent hover:bg-[#26282e]'
                 }`}
               >
-                <div className="flex items-start gap-2.5">
+                <div className="flex items-center gap-2.5">
                   <span
-                    className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded mt-0.5 ${
+                    className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${
                       isSelected
                         ? 'bg-[#e8a317] text-[#17181b]'
                         : 'bg-[#2e3138] text-[#939aa6]'
@@ -163,7 +163,7 @@ export const TheorySection: React.FC<TheorySectionProps> = ({
                   </span>
                   <div className="min-w-0">
                     <div
-                      className={`text-sm font-semibold leading-snug ${
+                      className={`text-sm font-semibold leading-snug truncate ${
                         isSelected ? 'text-[#f5f7fa]' : 'text-[#c4cad4]'
                       }`}
                     >
@@ -353,21 +353,19 @@ export const TheorySection: React.FC<TheorySectionProps> = ({
                         <button
                           type="button"
                           onClick={() => playSequence(side, seq)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-semibold border cursor-pointer transition-colors ${
                             isThisPlaying
-                              ? 'bg-[#ff4747] text-[#ffffff]'
-                              : side === 'B'
-                                ? 'bg-[#2ee66b] hover:bg-[#49f080] text-[#101113]'
-                                : 'bg-[#2e3138] hover:bg-[#3a3e47] text-[#f5f7fa]'
+                              ? 'bg-[#2b2d33] hover:bg-[#363942] text-[#f5f7fa] border-[#4b505c]'
+                              : 'bg-[#e8a317]/12 hover:bg-[#e8a317]/22 text-[#e8a317] border-[#e8a317]/65'
                           }`}
                         >
                           {isThisPlaying ? (
                             <>
-                              <Square className="w-3 h-3 fill-current" /> 정지
+                              <Square className="w-3 h-3 fill-current" /> STOP
                             </>
                           ) : (
                             <>
-                              <Play className="w-3 h-3 fill-current" /> EP로 비교 듣기
+                              <Play className="w-3 h-3 fill-current" /> PLAY
                             </>
                           )}
                         </button>
@@ -387,10 +385,10 @@ export const TheorySection: React.FC<TheorySectionProps> = ({
                             onClick={() =>
                               auditionChord(c.root, c.quality, c.voicingStyle, c.roman, seq.badge)
                             }
-                            className={`px-2.5 py-1.5 rounded-lg border text-left font-mono transition-all cursor-pointer ${
+                            className={`px-2.5 py-1.5 rounded-lg border text-left font-mono transition-colors cursor-pointer bg-[#1c1d21] text-[#f5f7fa] ${
                               isLive
-                                ? 'bg-[#f5e642] text-[#101113] border-[#f5e642] scale-105 font-bold'
-                                : 'bg-[#1c1d21] text-[#f5f7fa] border-[#363942] hover:border-[#e8a317]/60'
+                                ? 'border-[#e8a317]'
+                                : 'border-[#363942] hover:border-[#e8a317]/60'
                             }`}
                           >
                             <div className="text-xs font-bold leading-none">
@@ -399,7 +397,7 @@ export const TheorySection: React.FC<TheorySectionProps> = ({
                             {c.roman && (
                               <div
                                 className={`text-[10px] mt-0.5 ${
-                                  isLive ? 'text-[#17181b]/80' : 'text-[#939aa6]'
+                                  isLive ? 'text-[#e8a317]' : 'text-[#939aa6]'
                                 }`}
                               >
                                 {c.roman}
@@ -429,7 +427,7 @@ export const TheorySection: React.FC<TheorySectionProps> = ({
                         }}
                         className="inline-flex items-center justify-center gap-1.5 w-full py-1.5 rounded-lg bg-[#e8a317]/12 hover:bg-[#e8a317]/22 border border-[#e8a317]/35 text-xs font-medium text-[#e8a317] cursor-pointer transition-colors"
                       >
-                        이 네오소울 진행을 실전 랩에서 직접 변형해보기
+                        이 네오소울 진행을 실전 코드진행에서 직접 변형해보기
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     )}

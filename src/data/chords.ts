@@ -710,6 +710,18 @@ export const QUALITY_ORDER: ChordQuality[] = [
   'dim7',
 ];
 
+export const CHORD_CATEGORY_COLOR: Record<ChordQualityInfo['category'], string> = {
+  major: 'text-[#e8a317]',
+  minor: 'text-[#2ee66b]',
+  dominant: 'text-[#ff6b6b]',
+  altered: 'text-[#f5e642]',
+  diminished: 'text-[#c4cad4]',
+};
+
+export function getChordCategoryColor(quality: ChordQuality): string {
+  return CHORD_CATEGORY_COLOR[CHORD_QUALITIES[quality].category];
+}
+
 export function formatChordName(root: number, quality: ChordQuality, preferSharps = false): string {
   return `${getNoteName(root, preferSharps)}${CHORD_QUALITIES[quality].symbol}`;
 }

@@ -4,7 +4,6 @@ import {
   Disc3,
   Eraser,
   Music2,
-  Play,
   RotateCcw,
   Sparkles,
   Square,
@@ -230,19 +229,19 @@ export const BeatSequencer: React.FC<BeatSequencerProps> = ({
             <button
               type="button"
               onClick={onTogglePlay}
-              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-mono font-semibold border cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                 isPlaying
                   ? 'bg-[#2b2d33] hover:bg-[#363942] text-[#f5f7fa] border-[#4b505c]'
-                  : 'bg-[#e8a317] hover:bg-[#f2b22e] text-[#101113] border-transparent'
+                  : 'bg-[#e8a317]/12 hover:bg-[#e8a317]/22 text-[#e8a317] border-[#e8a317]/65'
               }`}
             >
               {isPlaying ? (
                 <>
-                  <Square className="w-3.5 h-3.5 fill-current" /> STOP
+                  <Square className="w-3.5 h-3.5 fill-current" /> 정지
                 </>
               ) : (
                 <>
-                  <Play className="w-3.5 h-3.5 fill-current" /> PLAY
+                  <Volume2 className="w-3.5 h-3.5" /> 비트 재생
                 </>
               )}
             </button>
@@ -269,7 +268,7 @@ export const BeatSequencer: React.FC<BeatSequencerProps> = ({
                     onClick={() => setBrush(b.id)}
                     className={`px-2 py-1 rounded-md cursor-pointer transition-colors ${
                       brush === b.id
-                        ? 'bg-[#30333b] text-[#e8a317] font-semibold'
+                        ? 'bg-[#2b2d33] text-[#f5f7fa] font-semibold'
                         : 'text-[#939aa6] hover:text-[#f5f7fa]'
                     }`}
                   >
@@ -314,7 +313,7 @@ export const BeatSequencer: React.FC<BeatSequencerProps> = ({
                     key={i}
                     className={`text-center font-mono text-[11px] py-1 rounded transition-colors ${
                       isCurrent
-                        ? 'bg-[#f5e642] text-[#101113] font-bold'
+                        ? 'bg-[#e8a317] text-[#101113] font-bold'
                         : isBeatHead
                           ? 'bg-[#2b2d33] text-[#f5f7fa] font-bold'
                           : 'text-[#737a87]'
@@ -372,7 +371,7 @@ export const BeatSequencer: React.FC<BeatSequencerProps> = ({
                         onClick={() => onToggleSolo(track.id)}
                         className={`w-5 h-5 rounded font-mono text-[10px] font-bold cursor-pointer ${
                           isSolo
-                            ? 'bg-[#f5e642] text-[#101113]'
+                            ? 'bg-[#e8a317] text-[#101113]'
                             : 'bg-[#2b2d33] text-[#838a97] hover:text-[#f5f7fa]'
                         }`}
                       >
@@ -395,7 +394,7 @@ export const BeatSequencer: React.FC<BeatSequencerProps> = ({
                         title={`Step ${stepIdx + 1} (${SUBDIVISIONS[stepIdx]}) — 우클릭: 지우기`}
                         className={`h-10 rounded-lg border relative transition-all cursor-pointer flex items-center justify-center ${beatGroupBg} ${
                           isCurrent
-                            ? 'ring-2 ring-[#f5e642] border-[#f5e642] scale-[1.03]'
+                            ? 'ring-1 ring-[#e8a317] border-[#e8a317]'
                             : vel > 0
                               ? 'border-[#4b505c]'
                               : 'border-[#2c2f36] hover:border-[#464a56]'
@@ -403,9 +402,10 @@ export const BeatSequencer: React.FC<BeatSequencerProps> = ({
                       >
                         {vel === 1 && (
                           <div
-                            className="w-[78%] h-[68%] rounded-md border-2 bg-transparent"
+                            className="w-[54%] h-[46%] rounded-[5px]"
                             style={{
-                              borderColor: track.color,
+                              backgroundColor: track.color,
+                              opacity: 0.58,
                             }}
                           />
                         )}
@@ -450,7 +450,9 @@ export const BeatSequencer: React.FC<BeatSequencerProps> = ({
               <span className="w-4 h-3.5 rounded-[4px] bg-[#e8a317]/72 inline-block" /> 기본 (74%)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-4 h-3.5 rounded-[4px] border-2 border-[#e8a317] bg-transparent inline-block" />
+              <span className="w-4 h-3.5 inline-flex items-center justify-center">
+                <span className="w-2 h-2 rounded-[2px] bg-[#e8a317]/60 inline-block" />
+              </span>
               약하게 (30%)
             </span>
           </div>
@@ -651,14 +653,14 @@ export const BeatSequencer: React.FC<BeatSequencerProps> = ({
             {/* Active Progression Sync Display */}
             <div className="grid grid-cols-4 gap-2">
               {progression.map((slot, idx) => {
-                const isLive = isPlaying && playingChordIndex === idx;
+                const isLive = isPlaying && mixer.epEnabled && playingChordIndex === idx;
                 return (
                   <div
                     key={slot.id}
-                    className={`rounded-xl border px-2.5 py-2 text-center transition-all ${
+                    className={`rounded-xl border bg-[#17181b] text-[#f5f7fa] px-2.5 py-2 text-center transition-colors ${
                       isLive
-                        ? 'bg-[#f5e642] text-[#101113] border-[#f5e642] font-bold scale-[1.03]'
-                        : 'bg-[#17181b] text-[#f5f7fa] border-[#2e3138]'
+                        ? 'border-[#e8a317]'
+                        : 'border-[#2e3138]'
                     }`}
                   >
                     <div className="font-mono text-sm font-bold truncate">
@@ -666,7 +668,7 @@ export const BeatSequencer: React.FC<BeatSequencerProps> = ({
                     </div>
                     <div
                       className={`font-mono text-[10px] ${
-                        isLive ? 'text-[#17181b]/80' : 'text-[#838a97]'
+                        isLive ? 'text-[#e8a317]' : 'text-[#838a97]'
                       }`}
                     >
                       {slot.roman || getRomanNumeral(slot.root, slot.quality, keyRoot)}

@@ -4,13 +4,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  Play,
   Plus,
   Shuffle,
   Sliders,
   Sparkles,
   Square,
   Trash2,
+  Volume2,
 } from 'lucide-react';
 import { audioEngine } from '../audio/audioEngine';
 import {
@@ -19,6 +19,7 @@ import {
   NOTE_NAMES_FLAT,
   QUALITY_ORDER,
   formatChordName,
+  getChordCategoryColor,
   getGuitarVoicings,
   getNoteName,
   getPianoVoicing,
@@ -57,7 +58,6 @@ interface ProgressionLabProps {
   onKeyRootChange: (nextKey: number) => void;
   onLoadPreset: (preset: ProgressionPreset) => void;
   onTogglePlay: () => void;
-  onJumpToSequencer: () => void;
 }
 
 const GENRE_FILTERS = ['전체', 'Neo-Soul', 'Lo-Fi', 'Jazzhop', 'R&B'] as const;
@@ -96,7 +96,6 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
   onKeyRootChange,
   onLoadPreset,
   onTogglePlay,
-  onJumpToSequencer,
 }) => {
   const [genreFilter, setGenreFilter] = useState<(typeof GENRE_FILTERS)[number]>('전체');
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
@@ -324,15 +323,6 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
                 <strong>화성 분석:</strong> {activePreset.theoryTip}
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={onJumpToSequencer}
-                className="px-3 py-2 rounded-lg bg-[#2b2d33] hover:bg-[#34373f] border border-[#3e424c] text-xs text-[#c4cad4] cursor-pointer transition-colors"
-              >
-                시퀀서 보기
-              </button>
-            </div>
           </div>
         )}
       </section>
@@ -372,19 +362,19 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
             <button
               type="button"
               onClick={onTogglePlay}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border transition-colors ${
                 isPlaying
                   ? 'bg-[#2b2d33] hover:bg-[#363942] text-[#f5f7fa] border-[#4b505c]'
-                  : 'bg-[#e8a317] hover:bg-[#f2b22e] text-[#101113] border-transparent'
+                  : 'bg-[#e8a317]/12 hover:bg-[#e8a317]/22 text-[#e8a317] border-[#e8a317]/65'
               }`}
             >
               {isPlaying ? (
                 <>
-                  <Square className="w-3.5 h-3.5 fill-current" /> STOP
+                  <Square className="w-3.5 h-3.5 fill-current" /> 정지
                 </>
               ) : (
                 <>
-                  <Play className="w-3.5 h-3.5 fill-current" /> PLAY
+                  <Volume2 className="w-3.5 h-3.5" /> 코드진행 재생
                 </>
               )}
             </button>
@@ -393,7 +383,7 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
               type="button"
               disabled={slots.length >= 8}
               onClick={() => handleAddSlot()}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#2b2d33] hover:bg-[#34373f] disabled:opacity-40 border border-[#3e424c] text-xs font-medium text-[#f5f7fa] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#2b2d33] hover:bg-[#34373f] disabled:opacity-40 border border-[#3e424c] text-xs font-medium text-[#c4cad4] cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5 text-[#e8a317]" /> 코드 추가 ({slots.length}/8)
             </button>
@@ -451,7 +441,10 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
 
                 <div>
                   <div className="font-mono text-2xl font-bold text-[#f5f7fa] tracking-tight">
-                    {formatChordName(slot.root, slot.quality, preferSharps)}
+                    {getNoteName(slot.root, preferSharps)}
+                    <span className={getChordCategoryColor(slot.quality)}>
+                      {CHORD_QUALITIES[slot.quality].symbol}
+                    </span>
                   </div>
                   <div className="text-[11px] text-[#939aa6] mt-0.5 truncate">
                     {slot.note || CHORD_QUALITIES[slot.quality].koreanName}
@@ -518,8 +511,11 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[#f5f7fa]">
                   선택된 슬롯 #{safeSelectedIdx + 1} 편집:{' '}
-                  <strong className="font-mono text-[#e8a317]">
-                    {formatChordName(selectedSlot.root, selectedSlot.quality, preferSharps)}
+                  <strong className="font-mono text-[#f5f7fa]">
+                    {getNoteName(selectedSlot.root, preferSharps)}
+                    <span className={getChordCategoryColor(selectedSlot.quality)}>
+                      {CHORD_QUALITIES[selectedSlot.quality].symbol}
+                    </span>
                   </strong>
                 </span>
                 <div className="flex items-center gap-1.5 text-xs">
@@ -561,20 +557,23 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
 
               {/* Quality picker */}
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
-                {QUALITY_ORDER.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => updateSelectedSlot({ quality: q, note: undefined })}
-                    className={`py-1 px-1 rounded font-mono text-[11px] font-semibold border cursor-pointer transition-colors truncate ${
-                      selectedSlot.quality === q
-                        ? 'bg-[#e8a317]/20 border-[#e8a317] text-[#f5f7fa]'
-                        : 'bg-[#212327] border-[#2e3138] text-[#939aa6] hover:text-[#f5f7fa]'
-                    }`}
-                  >
-                    {CHORD_QUALITIES[q].symbol || 'maj'}
-                  </button>
-                ))}
+                {QUALITY_ORDER.map((q) => {
+                  const catColor = getChordCategoryColor(q);
+                  return (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => updateSelectedSlot({ quality: q, note: undefined })}
+                      className={`py-1 px-1 rounded font-mono text-[11px] font-semibold border cursor-pointer transition-colors truncate ${
+                        selectedSlot.quality === q
+                          ? `bg-[#e8a317]/15 border-[#e8a317] ${catColor}`
+                          : `bg-[#212327] border-[#2e3138] hover:border-[#4b505c] ${catColor}`
+                      }`}
+                    >
+                      {CHORD_QUALITIES[q].symbol || 'maj'}
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Voicing selector */}
@@ -626,7 +625,10 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="font-mono text-sm font-bold text-[#f5f7fa]">
-                          {formatChordName(sug.root, sug.quality, preferSharps)}
+                          {getNoteName(sug.root, preferSharps)}
+                          <span className={getChordCategoryColor(sug.quality)}>
+                            {CHORD_QUALITIES[sug.quality].symbol}
+                          </span>
                         </span>
                         <Plus className="w-3.5 h-3.5 text-[#e8a317]" />
                       </div>
@@ -776,17 +778,30 @@ export const ProgressionLab: React.FC<ProgressionLabProps> = ({
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            {EP_TONE_PRESETS.map((p) => (
-              <button
-                key={p.name}
-                type="button"
-                title={p.desc}
-                onClick={() => onEpFxChange(p.fx)}
-                className="px-2.5 py-1 rounded-lg bg-[#17181b] hover:bg-[#2b2d33] border border-[#363942] hover:border-[#e8a317]/60 text-xs text-[#c4cad4] hover:text-[#f5f7fa] cursor-pointer transition-colors"
-              >
-                {p.name}
-              </button>
-            ))}
+            {EP_TONE_PRESETS.map((p) => {
+              const isMatched =
+                Math.abs(epFx.tine - p.fx.tine) < 0.001 &&
+                Math.abs(epFx.tremoloDepth - p.fx.tremoloDepth) < 0.001 &&
+                Math.abs(epFx.wobble - p.fx.wobble) < 0.001 &&
+                Math.abs(epFx.lpfCutoff - p.fx.lpfCutoff) < 1 &&
+                Math.abs(epFx.reverb - p.fx.reverb) < 0.001 &&
+                Math.abs(epFx.strumMs - p.fx.strumMs) < 0.5;
+              return (
+                <button
+                  key={p.name}
+                  type="button"
+                  title={p.desc}
+                  onClick={() => onEpFxChange(p.fx)}
+                  className={`px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                    isMatched
+                      ? 'bg-[#e8a317]/20 border-[#e8a317] text-[#e8a317] font-semibold'
+                      : 'bg-[#17181b] text-[#939aa6] border-[#363942] hover:text-[#f5f7fa]'
+                  }`}
+                >
+                  {p.name}
+                </button>
+              );
+            })}
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { audioEngine } from '../audio/audioEngine';
 import { getPianoVoicing, midiToNoteName } from '../data/chords';
 import { ChordQuality, IntervalRole, SynthVoiceMode, VoicedNote, VoicingStyle } from '../types/music';
@@ -13,14 +13,14 @@ interface PianoKeyboardProps {
   compact?: boolean;
 }
 
-const ACTIVE_KEY_COLOR = { fill: '#e8a317', text: '#101113' };
+const UNIFIED_KEY_COLOR = { fill: '#e8a317', text: '#101113' };
 
-const ROLE_COLORS: Record<IntervalRole, { fill: string; text: string }> = {
-  root: ACTIVE_KEY_COLOR,
-  third: ACTIVE_KEY_COLOR,
-  fifth: ACTIVE_KEY_COLOR,
-  seventh: ACTIVE_KEY_COLOR,
-  tension: ACTIVE_KEY_COLOR,
+const ROLE_COLORS: Record<IntervalRole, { fill: string; text: string; label: string }> = {
+  root: { fill: '#e8a317', text: '#101113', label: '루트(R)' },
+  third: { fill: '#ff6b6b', text: '#101113', label: '3음(성격)' },
+  fifth: { fill: '#c4cad4', text: '#101113', label: '5음' },
+  seventh: { fill: '#2ee66b', text: '#101113', label: '7음(감성)' },
+  tension: { fill: '#f5e642', text: '#101113', label: '텐션(9·11·13)' },
 };
 
 const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
@@ -37,6 +37,11 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
   synthVoice = 'ep',
   compact = false,
 }) => {
+  const [showIntervalColors, setShowIntervalColors] = useState(false);
+
+  const getKeyStyle = (role: IntervalRole) =>
+    showIntervalColors ? ROLE_COLORS[role] : UNIFIED_KEY_COLOR;
+
   const voicedNotes = useMemo(
     () => getPianoVoicing(root, quality, voicingStyle, preferSharps),
     [root, quality, voicingStyle, preferSharps]
@@ -96,7 +101,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
                 onClick={() => onVoicingStyleChange(v.id)}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                   voicingStyle === v.id
-                    ? 'bg-[#e8a317]/20 border-[#e8a317] text-[#f5f7fa]'
+                    ? 'bg-[#e8a317]/20 border-[#e8a317] text-[#e8a317]'
                     : 'bg-[#17181b] border-[#363942] text-[#939aa6] hover:text-[#f5f7fa] hover:border-[#4b505c]'
                 }`}
               >
@@ -109,6 +114,33 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
             보이싱: <strong className="text-[#e8a317]">{voicingStyle.toUpperCase()}</strong>
           </span>
         )}
+
+        <div className="flex flex-wrap items-center gap-3 ml-auto">
+          {showIntervalColors && (
+            <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-[#939aa6]">
+              {(['root', 'third', 'fifth', 'seventh', 'tension'] as IntervalRole[]).map((role) => (
+                <span key={role} className="inline-flex items-center gap-1">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full inline-block"
+                    style={{ backgroundColor: ROLE_COLORS[role].fill }}
+                  />
+                  {ROLE_COLORS[role].label}
+                </span>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowIntervalColors((prev) => !prev)}
+            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
+              showIntervalColors
+                ? 'bg-[#e8a317]/20 border-[#e8a317] text-[#e8a317]'
+                : 'bg-[#17181b] border-[#363942] text-[#939aa6] hover:text-[#f5f7fa] hover:border-[#4b505c]'
+            }`}
+          >
+            구성음 보기
+          </button>
+        </div>
       </div>
 
       {/* Interactive SVG Piano Keyboard */}
@@ -123,7 +155,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
             {/* White Keys */}
             {whiteKeys.map(({ midi, x, isC }) => {
               const active = noteByMidi.get(midi);
-              const roleStyle = active ? ROLE_COLORS[active.role] : null;
+              const roleStyle = active ? getKeyStyle(active.role) : null;
               return (
                 <g
                   key={midi}
@@ -200,7 +232,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
             {/* Black Keys */}
             {blackKeys.map(({ midi, x }) => {
               const active = noteByMidi.get(midi);
-              const roleStyle = active ? ROLE_COLORS[active.role] : null;
+              const roleStyle = active ? getKeyStyle(active.role) : null;
               return (
                 <g
                   key={midi}
@@ -273,6 +305,12 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
               onClick={() => void audioEngine.playSingleNote(n.midi, synthVoice)}
               className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#2b2d33] border border-[#363942] hover:border-[#e8a317] transition-colors cursor-pointer font-mono"
             >
+              {showIntervalColors && (
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: ROLE_COLORS[n.role].fill }}
+                />
+              )}
               <span className="text-[#f5f7fa] font-semibold">{n.noteName}{n.octave}</span>
               <span className="text-[#939aa6] text-[10px]">{n.intervalLabel}</span>
             </button>

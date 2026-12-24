@@ -38,8 +38,8 @@ class SoulcraftAudioEngine {
   private drumsLpf: BiquadFilterNode | null = null;
   private vinylGain: GainNode | null = null;
 
-  // Open hi-hat choke tracker
-  private activeOhhGain: GainNode | null = null;
+  // Open hi-hat choke tracker (separate node so natural decay envelope is never cancelled)
+  private activeOhhChoke: GainNode | null = null;
 
   // Transport state
   private isPlaying = false;
@@ -706,19 +706,24 @@ class SoulcraftAudioEngine {
     }
   }
 
+  private chokeActiveOhh(time: number): void {
+    if (!this.activeOhhChoke) return;
+    const choke = this.activeOhhChoke;
+    this.activeOhhChoke = null;
+    try {
+      choke.gain.cancelScheduledValues(time);
+      choke.gain.setValueAtTime(1, time);
+      choke.gain.linearRampToValueAtTime(0.0001, time + 0.015);
+    } catch {
+      // ignore
+    }
+  }
+
   private triggerChh(ctx: AudioContext, time: number, vel: number, isGhost: boolean): void {
     if (!this.drumsBus || !this.noiseBuffer) return;
 
-    // Choke open hi-hat authentically
-    if (this.activeOhhGain) {
-      try {
-        this.activeOhhGain.gain.cancelScheduledValues(time);
-        this.activeOhhGain.gain.setTargetAtTime(0.0001, time, 0.008);
-      } catch {
-        // ignore
-      }
-      this.activeOhhGain = null;
-    }
+    // Choke open hi-hat cleanly without cancelling its natural decay envelope
+    this.chokeActiveOhh(time);
 
     const noise = ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
@@ -740,12 +745,16 @@ class SoulcraftAudioEngine {
     hp.connect(bp);
     bp.connect(g);
     g.connect(this.drumsBus);
-    noise.start(time);
-    noise.stop(time + 0.07);
+    const offset = Math.random() * Math.max(0, this.noiseBuffer.duration - 0.1);
+    noise.start(time, offset, 0.07);
   }
 
   private triggerOhh(ctx: AudioContext, time: number, vel: number): void {
     if (!this.drumsBus || !this.noiseBuffer) return;
+
+    // Choke any previously ringing open hi-hat cleanly
+    this.chokeActiveOhh(time);
+
     const noise = ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
 
@@ -757,18 +766,22 @@ class SoulcraftAudioEngine {
     lp.type = 'lowpass';
     lp.frequency.value = 11500;
 
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.24 * vel, time);
-    g.gain.exponentialRampToValueAtTime(0.0008, time + 0.27);
+    const envGain = ctx.createGain();
+    envGain.gain.setValueAtTime(0.24 * vel, time);
+    envGain.gain.exponentialRampToValueAtTime(0.0008, time + 0.27);
+
+    const chokeGain = ctx.createGain();
+    chokeGain.gain.setValueAtTime(1, time);
 
     noise.connect(hp);
     hp.connect(lp);
-    lp.connect(g);
-    g.connect(this.drumsBus);
-    noise.start(time);
-    noise.stop(time + 0.32);
+    lp.connect(envGain);
+    envGain.connect(chokeGain);
+    chokeGain.connect(this.drumsBus);
+    const offset = Math.random() * Math.max(0, this.noiseBuffer.duration - 0.35);
+    noise.start(time, offset, 0.32);
 
-    this.activeOhhGain = g;
+    this.activeOhhChoke = chokeGain;
   }
 
   private triggerShaker(ctx: AudioContext, time: number, vel: number): void {

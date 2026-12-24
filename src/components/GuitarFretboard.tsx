@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Lightbulb, Volume2 } from 'lucide-react';
 import { audioEngine } from '../audio/audioEngine';
 import {
   GUITAR_STRING_NAMES,
@@ -15,14 +15,12 @@ interface GuitarFretboardProps {
   synthVoice?: SynthVoiceMode;
 }
 
-const ACTIVE_DOT_COLOR = { fill: '#e8a317', text: '#101113' };
-
 const ROLE_COLORS: Record<IntervalRole, { fill: string; text: string }> = {
-  root: ACTIVE_DOT_COLOR,
-  third: ACTIVE_DOT_COLOR,
-  fifth: ACTIVE_DOT_COLOR,
-  seventh: ACTIVE_DOT_COLOR,
-  tension: ACTIVE_DOT_COLOR,
+  root: { fill: '#e8a317', text: '#101113' },
+  third: { fill: '#ff6b6b', text: '#101113' },
+  fifth: { fill: '#c4cad4', text: '#101113' },
+  seventh: { fill: '#2ee66b', text: '#101113' },
+  tension: { fill: '#f5e642', text: '#101113' },
 };
 
 export const GuitarFretboard: React.FC<GuitarFretboardProps> = ({
@@ -81,7 +79,7 @@ export const GuitarFretboard: React.FC<GuitarFretboardProps> = ({
               onClick={() => setSelectedIdx(idx)}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                 idx === selectedIdx
-                  ? 'bg-[#e8a317]/20 border-[#e8a317] text-[#f5f7fa]'
+                  ? 'bg-[#e8a317]/20 border-[#e8a317] text-[#e8a317]'
                   : 'bg-[#17181b] border-[#363942] text-[#939aa6] hover:text-[#f5f7fa]'
               }`}
             >
@@ -316,9 +314,9 @@ export const GuitarFretboard: React.FC<GuitarFretboardProps> = ({
                 <button
                   type="button"
                   onClick={() => handleStrum('guitar')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#2ee66b]/15 border border-[#2ee66b]/55 hover:bg-[#2ee66b]/25 text-xs text-[#f5f7fa] cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#e8a317]/15 border border-[#e8a317]/55 hover:bg-[#e8a317]/25 text-xs text-[#e8a317] cursor-pointer transition-colors"
                 >
-                  <Volume2 className="w-3.5 h-3.5 text-[#2ee66b]" />
+                  <Volume2 className="w-3.5 h-3.5 text-[#e8a317]" />
                   기타 스트럼
                 </button>
               </div>
@@ -380,9 +378,11 @@ export const GuitarFretboard: React.FC<GuitarFretboardProps> = ({
           </div>
 
           {/* Practical Neo-Soul Guitar Tip */}
-          <div className="rounded-lg bg-[#212327] border border-[#363942] px-3 py-2 text-xs text-[#c4cad4] leading-relaxed">
-            <span className="text-[#e8a317] font-semibold mr-1.5">연주 팁:</span>
-            {voicing.tip}
+          <div className="flex items-start gap-2.5 rounded-xl bg-[#e8a317]/10 border border-[#e8a317]/30 px-3.5 py-2.5 text-xs text-[#f5f7fa]">
+            <Lightbulb className="w-4 h-4 text-[#e8a317] shrink-0 mt-0.5" />
+            <span className="leading-relaxed">
+              연주 팁: {voicing.tip}
+            </span>
           </div>
         </div>
       </div>
