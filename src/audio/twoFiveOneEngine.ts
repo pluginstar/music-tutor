@@ -3,10 +3,10 @@ import { TwoFiveChordStep, TwoFiveProgressionData } from '../data/twoFiveOne';
 
 export interface TwoFiveTransportState {
   isPlaying: boolean;
-  /** 0 = ii, 1 = V, 2 = I (bar 3), 3 = I (bar 4 / next key warning) */
+  /** 0..3 across the 4-bar (16-beat) cycle */
   barIndex: number;
   beatInBar: number; // 0..3
-  chordIndex: 0 | 1 | 2 | -1;
+  chordIndex: number; // -1 when stopped, else 0..chords.length-1
 }
 
 type TwoFiveListener = (state: TwoFiveTransportState) => void;
@@ -21,13 +21,13 @@ class TwoFiveOneAudioEngine {
   private isPlaying = false;
   private timerId: number | null = null;
   private nextBeatTime = 0;
-  private beatCursor = 0; // 0..15 (16 beats = 4 bars: ii(4) + V(4) + I(8))
+  private beatCursor = 0;
   private uiTimers: number[] = [];
 
   // Live parameters
   private progression: TwoFiveProgressionData | null = null;
   private bpm = 86;
-  private playChords = true; // false = Shed mode (Bass + Drums only!)
+  private playChords = true;
   private playDrums = true;
   private onCycleEndCallback: (() => void) | null = null;
 
@@ -66,7 +66,6 @@ class TwoFiveOneAudioEngine {
     comp.connect(master);
     master.connect(ctx.destination);
 
-    // Warm studio plate reverb
     const reverb = ctx.createConvolver();
     const len = Math.floor(ctx.sampleRate * 2.0);
     const imp = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -269,6 +268,21 @@ class TwoFiveOneAudioEngine {
     this.triggerRhodesNote(ctx, midi, ctx.currentTime + 0.006, 1.0, 0.86, 0.8);
   }
 
+  private getChordSlotAtBeat(
+    prog: TwoFiveProgressionData,
+    beatInCycle: number
+  ): { chordIndex: number; beatWithinChord: number; chord: TwoFiveChordStep } {
+    let cursor = 0;
+    for (let i = 0; i < prog.chords.length; i++) {
+      const ch = prog.chords[i];
+      if (beatInCycle >= cursor && beatInCycle < cursor + ch.beats) {
+        return { chordIndex: i, beatWithinChord: beatInCycle - cursor, chord: ch };
+      }
+      cursor += ch.beats;
+    }
+    return { chordIndex: 0, beatWithinChord: 0, chord: prog.chords[0] };
+  }
+
   public async start(prog: TwoFiveProgressionData): Promise<void> {
     this.progression = prog;
     const ctx = await this.ensureContext();
@@ -279,13 +293,13 @@ class TwoFiveOneAudioEngine {
 
     const tick = () => {
       if (!this.isPlaying || !this.ctx || !this.progression) return;
+      const totalBeats = this.progression.chords.reduce((sum, c) => sum + c.beats, 0) || 16;
       while (this.nextBeatTime < this.ctx.currentTime + 0.14) {
-        const beatInCycle = this.beatCursor % 16;
-        // Trigger auto-modulation callback right when wrapping to beat 0 of a new cycle
+        const beatInCycle = this.beatCursor % totalBeats;
         if (this.beatCursor > 0 && beatInCycle === 0 && this.onCycleEndCallback) {
           this.onCycleEndCallback();
         }
-        this.scheduleBeat(this.ctx, this.progression, beatInCycle, this.nextBeatTime);
+        this.scheduleBeat(this.ctx, this.progression, beatInCycle, totalBeats, this.nextBeatTime);
         const beatSec = 60 / this.bpm;
         this.nextBeatTime += beatSec;
         this.beatCursor++;
@@ -300,47 +314,62 @@ class TwoFiveOneAudioEngine {
     ctx: AudioContext,
     prog: TwoFiveProgressionData,
     beatInCycle: number,
+    totalBeats: number,
     time: number
   ): void {
     const beatSec = 60 / this.bpm;
-    const barIndex = Math.floor(beatInCycle / 4); // 0=ii, 1=V, 2=I(bar1), 3=I(bar2)
+    const barIndex = Math.floor(beatInCycle / 4);
     const beatInBar = beatInCycle % 4;
-    const chordIndex: 0 | 1 | 2 = barIndex === 0 ? 0 : barIndex === 1 ? 1 : 2;
-    const chord = prog.chords[chordIndex];
+    const totalBars = Math.max(1, Math.floor(totalBeats / 4));
 
-    // 1. Rhodes EP Comping (if enabled — off in Shed mode!)
+    const { chordIndex, beatWithinChord, chord } = this.getChordSlotAtBeat(prog, beatInCycle);
+    const nextChord = prog.chords[(chordIndex + 1) % prog.chords.length];
+
+    // 1. Rhodes EP Comping (supports 2-beat, 4-beat, and 8-beat chords!)
     if (this.playChords) {
       const shouldComp =
-        beatInBar === 0 || (barIndex < 3 && beatInBar === 2);
+        beatWithinChord === 0 ||
+        (chord.beats >= 4 && beatWithinChord === 2) ||
+        (chord.beats === 8 && beatWithinChord === 4);
       if (shouldComp) {
         const rhNotes = chord.notes.filter((n) => n.hand === 'rh');
         const poly = 1 / Math.sqrt(Math.max(1.5, rhNotes.length));
-        const dur = beatInBar === 0 ? beatSec * 1.85 : beatSec * 1.4;
-        const vel = beatInBar === 0 ? 0.84 : 0.64;
+        const dur =
+          chord.beats === 2
+            ? beatSec * 1.75
+            : beatWithinChord === 0
+              ? beatSec * 1.9
+              : beatSec * 1.45;
+        const vel = beatWithinChord === 0 ? 0.84 : 0.64;
         rhNotes.forEach((n, idx) => {
-          this.triggerRhodesNote(ctx, n.midi, time + idx * 0.015, dur, vel, poly);
+          this.triggerRhodesNote(ctx, n.midi, time + idx * 0.014, dur, vel, poly);
         });
       }
     }
 
-    // 2. Walking Bass Line (4-beat jazz pulse)
+    // 2. Walking Bass Line
     const bassNote = chord.notes.find((n) => n.hand === 'lh')?.midi ?? 45;
-    const nextChord = prog.chords[chordIndex === 2 ? 0 : ((chordIndex + 1) as 0 | 1 | 2)];
     const nextBass = nextChord.notes.find((n) => n.hand === 'lh')?.midi ?? 45;
 
     let walkMidi = bassNote;
-    if (beatInBar === 1) walkMidi = bassNote + (chordIndex === 0 || (chordIndex === 2 && prog.mode === 'minor') ? 3 : 4);
-    else if (beatInBar === 2) walkMidi = bassNote + (chordIndex === 0 && prog.mode === 'minor' ? 6 : 7);
-    else if (beatInBar === 3) {
-      // Chromatic approach tone to next chord's bass root!
-      walkMidi = barIndex === 2 ? bassNote + 5 : nextBass > bassNote ? nextBass - 1 : nextBass + 1;
+    const isLastBeatOfChord = beatWithinChord === chord.beats - 1;
+    if (beatWithinChord === 0) {
+      walkMidi = bassNote;
+    } else if (isLastBeatOfChord) {
+      // Smooth chromatic approach tone into next chord's bass!
+      walkMidi = nextBass > bassNote ? nextBass - 1 : nextBass < bassNote ? nextBass + 1 : bassNote + 7;
+    } else if (beatWithinChord % 4 === 1) {
+      walkMidi = bassNote + (chord.isMinorChord ? 3 : 4);
+    } else if (beatWithinChord % 4 === 2) {
+      walkMidi = bassNote + (chord.isHalfDim ? 6 : 7);
+    } else if (beatWithinChord % 4 === 3) {
+      walkMidi = bassNote + 5;
     }
-    this.triggerWalkingBass(ctx, walkMidi, time, beatSec * 0.88, beatInBar === 0 ? 0.92 : 0.78);
+    this.triggerWalkingBass(ctx, walkMidi, time, beatSec * 0.88, beatWithinChord === 0 ? 0.92 : 0.78);
 
-    // 3. Subtle Jazz Swing Ride + Hi-Hat on 2 & 4
+    // 3. Subtle Jazz Swing Ride + Foot Hat
     if (this.playDrums) {
       this.triggerJazzDrum(ctx, 'ride', time, beatInBar === 0 ? 0.85 : 0.65);
-      // Swing skip beat on beats 2 and 4 (triplet 3rd subdivision ~ 66%)
       if (beatInBar === 1 || beatInBar === 3) {
         this.triggerJazzDrum(ctx, 'hat_foot', time, 0.78);
         this.triggerJazzDrum(ctx, 'ride', time + beatSec * 0.66, 0.55);
@@ -348,13 +377,12 @@ class TwoFiveOneAudioEngine {
       if (beatInBar === 0) {
         this.triggerJazzDrum(ctx, 'kick', time, 0.65);
       }
-      if (beatInBar === 3 && barIndex === 3) {
-        // Gentle cue rimshot on beat 4 of bar 4 before key changes
+      if (beatInBar === 3 && barIndex === totalBars - 1) {
         this.triggerJazzDrum(ctx, 'rim', time, 0.62);
       }
     }
 
-    // 4. Visual UI sync
+    // 4. Visual UI Sync
     const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
     const id = window.setTimeout(() => {
       if (!this.isPlaying) return;

@@ -1,10 +1,84 @@
+import { ChordQuality } from '../types/music';
 import { getNoteName, midiToNoteName } from './chords';
 
-export type TwoFiveMode = 'major' | 'minor';
+export type AllKeyProgressionId =
+  | 'major_251'
+  | 'minor_251'
+  | 'turnaround_1625'
+  | 'backdoor_251'
+  | 'citypop_436251'
+  | 'pop_1564';
 
 export type TwoFiveVoicingStyle = 'basic' | 'shell' | 'smoothA' | 'smoothB';
 
 export type AutoAdvancePattern = 'off' | 'fourths' | 'chromatic_down' | 'whole_down' | 'random';
+
+export interface ProgressionTypeMeta {
+  id: AllKeyProgressionId;
+  label: string;
+  shortLabel: string;
+  romanSummary: string;
+  genreTag: string;
+  isMinorKey: boolean;
+  description: string;
+}
+
+export const ALL_KEY_PROGRESSIONS: ProgressionTypeMeta[] = [
+  {
+    id: 'major_251',
+    label: 'Major 2-5-1',
+    shortLabel: 'Major 2-5-1',
+    romanSummary: 'ii9 – V13 – Imaj9',
+    genreTag: '재즈 · R&B 기본',
+    isMinorKey: false,
+    description: '모든 화성의 중심이 되는 메이저 2-5-1. ii→V에서 오른손 1음만 움직이는 스무스 보이스리딩이 핵심입니다.',
+  },
+  {
+    id: 'minor_251',
+    label: 'Minor 2-5-1',
+    shortLabel: 'Minor 2-5-1',
+    romanSummary: 'iiø7 – V7alt – im9',
+    genreTag: '재즈 · 네오소울',
+    isMinorKey: true,
+    description: '하프 디미니시(m7b5)와 얼터드 도미넌트(7alt)의 긴장감이 어두운 마이너 I로 해결되는 필수 마이너 진행입니다.',
+  },
+  {
+    id: 'turnaround_1625',
+    label: '1-6-2-5 턴어라운드',
+    shortLabel: '1-6-2-5',
+    romanSummary: 'Imaj9 – VI7b9 – ii9 – V13',
+    genreTag: '스탠다드 · R&B 루프',
+    isMinorKey: false,
+    description: '2-5-1 앞에 I→VI7(세컨더리 도미넌트)을 붙여 끊김 없이 순환시키는 재즈·네오소울 대표 루프입니다.',
+  },
+  {
+    id: 'backdoor_251',
+    label: '백도어 2-5-1',
+    shortLabel: '백도어 (iv–bVII–I)',
+    romanSummary: 'iv9 – bVII13 – Imaj9',
+    genreTag: '네오소울 · 로우파이',
+    isMinorKey: false,
+    description: '메이저 키에 마이너 4도(iv)와 bVII13을 빌려와 아련하고 세련된 감성을 만드는 모달 인터체인지 치트키입니다.',
+  },
+  {
+    id: 'citypop_436251',
+    label: '4-3-6-2-5-1 시티팝',
+    shortLabel: '4-3-6-2-5-1',
+    romanSummary: 'IV – III7 – vi – ii – V – I',
+    genreTag: 'K-Pop · 시티팝 · R&B',
+    isMinorKey: false,
+    description: '대중음악에서 가장 사랑받는 하행 순환 진행. IV 출발과 III7→vi 꺾임, 공통음(1음) 유지가 포인트입니다.',
+  },
+  {
+    id: 'pop_1564',
+    label: '1-5-6-4 팝 발라드',
+    shortLabel: '1-5-6-4',
+    romanSummary: 'I – V/7 – vi – IV',
+    genreTag: '모던 팝 · 발라드',
+    isMinorKey: false,
+    description: '팝·발라드 국룰 4코드에 베이스 순차 하행(1→7→6→4) 슬래시 코드를 결합해 부드럽게 이어 치는 실전 진행입니다.',
+  },
+];
 
 export interface CircleKeyInfo {
   pitchClass: number; // 0..11
@@ -14,7 +88,7 @@ export interface CircleKeyInfo {
   sharpsOrFlats: string;
 }
 
-/** Standard Jazz Circle of Fourths / Fifths practice order starting from C */
+/** Standard Jazz Circle of Fourths practice order starting from C */
 export const CIRCLE_OF_FOURTHS_KEYS: CircleKeyInfo[] = [
   { pitchClass: 0, majorLabel: 'C', minorLabel: 'Cm', preferSharps: false, sharpsOrFlats: '0' },
   { pitchClass: 5, majorLabel: 'F', minorLabel: 'Fm', preferSharps: false, sharpsOrFlats: '1b' },
@@ -35,15 +109,18 @@ export interface TwoFiveNote {
   noteName: string;
   interval: string;
   hand: 'lh' | 'rh';
-  isGuideTone: boolean; // 3rd or 7th
+  isGuideTone: boolean;
 }
 
 export interface TwoFiveChordStep {
-  index: 0 | 1 | 2;
+  index: number;
   roman: string;
   chordSymbol: string;
   rootPc: number;
-  beats: 4 | 8; // ii = 4 beats (1 bar), V = 4 beats (1 bar), I = 8 beats (2 bars)
+  guitarQuality: ChordQuality;
+  isMinorChord: boolean;
+  isHalfDim?: boolean;
+  beats: 2 | 4 | 8;
   roleTip: string;
   notes: TwoFiveNote[];
 }
@@ -58,13 +135,14 @@ export interface VoiceLeadingLink {
 }
 
 export interface TwoFiveProgressionData {
+  progressionId: AllKeyProgressionId;
   keyRoot: number;
   keyLabel: string;
-  mode: TwoFiveMode;
+  isMinorKey: boolean;
   voicingStyle: TwoFiveVoicingStyle;
   preferSharps: boolean;
-  chords: [TwoFiveChordStep, TwoFiveChordStep, TwoFiveChordStep];
-  links: [VoiceLeadingLink, VoiceLeadingLink];
+  chords: TwoFiveChordStep[];
+  links: VoiceLeadingLink[];
 }
 
 export const VOICING_STYLE_META: Array<{
@@ -74,70 +152,63 @@ export const VOICING_STYLE_META: Array<{
 }> = [
   {
     id: 'smoothA',
-    label: 'Smooth A (3음 시작)',
-    shortDesc: 'ii→V에서 오른손 딱 1음만 움직이는 재즈·네오소울 정석 보이싱',
+    label: 'Smooth A (세션 스무스)',
+    shortDesc: '공통음을 최대한 고정해 손 이동을 최소화하는 실전 보이스리딩',
   },
   {
     id: 'smoothB',
-    label: 'Smooth B (7음 시작)',
-    shortDesc: '7음을 바닥에 깔아 중저음이 더 포근한 세션 보이싱',
+    label: 'Smooth B (전위/오픈)',
+    shortDesc: '7음을 아래로 배치해 중저음이 포근한 재즈·R&B 보이싱',
   },
   {
     id: 'shell',
-    label: 'Shell (왼손 1-7 · 오른손 3-9)',
-    shortDesc: '손가락 부담이 가장 적은 입문용 양손 쉘 보이싱',
+    label: 'Shell (가벼운 3음)',
+    shortDesc: '손가락 부담이 적은 왼손 루트 + 오른손 핵심 3음 보이싱',
   },
   {
     id: 'basic',
     label: 'Basic (기본 7th)',
-    shortDesc: '루트부터 1-3-5-7 차례로 쌓아 코드 구성을 명확히 파악',
+    shortDesc: '루트부터 차례로 쌓아 코드 구성음을 명확히 익히는 기본형',
   },
 ];
 
-function getPreferSharpsFor251(keyRoot: number, mode: TwoFiveMode): boolean {
-  if (mode === 'major') {
-    // D, E, G, A, B prefer sharps
+interface RhOffsetSpec {
+  semi: number;
+  interval: string;
+  isGuide: boolean;
+}
+
+interface ChordRecipe {
+  roman: string;
+  rootOffset: number; // semitones above keyRoot
+  bassOffset?: number; // optional slash bass offset above keyRoot
+  symbolSuffix: (isBasic: boolean) => string;
+  guitarQuality: ChordQuality;
+  isMinorChord: boolean;
+  isHalfDim?: boolean;
+  beats: 2 | 4 | 8;
+  roleTip: string;
+  rhByStyle: Record<TwoFiveVoicingStyle, RhOffsetSpec[]>;
+}
+
+function getPreferSharps(keyRoot: number, isMinorKey: boolean): boolean {
+  if (!isMinorKey) {
     return [2, 4, 7, 9, 11].includes(keyRoot);
   }
-  // Minor keys: Em(4), Bm(11), F#m(6), C#m(1) prefer sharps
   return [1, 4, 6, 11].includes(keyRoot);
 }
 
-/** Anchor bass root nicely in F2 (41) .. E3 (52) so left hand is always comfortable */
 function anchorBassMidi(pc: number): number {
-  let midi = 36 + pc; // C2..B2
-  if (midi < 40) midi += 12; // keep >= E2 (40)
+  let midi = 36 + pc;
+  if (midi < 40) midi += 12; // keep comfortably in E2..Eb3
   return midi;
 }
 
-/**
- * Shift a whole right-hand voicing cluster by ±12 so its average pitch stays right around
- * the piano sweet spot (C4=60 .. C5=72) for ALL 12 keys!
- */
-function centerRhCluster(midis: number[], targetCenter = 66): number[] {
+function centerRhCluster(midis: number[], targetCenter = 67): number {
   const avg = midis.reduce((a, b) => a + b, 0) / midis.length;
-  let shift = 0;
-  if (avg > targetCenter + 6) shift = -12;
-  else if (avg < targetCenter - 6) shift = 12;
-  return midis.map((m) => m + shift);
-}
-
-function buildRhNotes(
-  baseMidi: number,
-  offsets: Array<{ semi: number; interval: string; isGuide: boolean }>,
-  preferSharps: boolean,
-  octaveShift = 0
-): TwoFiveNote[] {
-  return offsets.map((o) => {
-    const midi = baseMidi + o.semi + octaveShift;
-    return {
-      midi,
-      noteName: midiToNoteName(midi, preferSharps),
-      interval: o.interval,
-      hand: 'rh',
-      isGuideTone: o.isGuide,
-    };
-  });
+  if (avg > targetCenter + 6) return -12;
+  if (avg < targetCenter - 6) return 12;
+  return 0;
 }
 
 function analyzeVoiceLeading(
@@ -155,28 +226,41 @@ function analyzeVoiceLeading(
   const unmatchedFrom = fromRh.filter((m) => !commonSet.has(m));
   const unmatchedTo = toRh.filter((m) => !commonSet.has(m));
 
+  // Find minimum-total-distance pairing (exact for <=5 moving voices)
   const moves: VoiceLeadingLink['moves'] = [];
-  const usedTo = new Set<number>();
+  const n = Math.min(unmatchedFrom.length, unmatchedTo.length);
+  if (n > 0) {
+    let bestPerm: number[] | null = null;
+    let bestCost = Infinity;
+    const indices = unmatchedTo.map((_, i) => i);
 
-  for (const fm of unmatchedFrom) {
-    let bestTarget: number | null = null;
-    let bestDist = Infinity;
-    for (const tm of unmatchedTo) {
-      if (usedTo.has(tm)) continue;
-      const dist = Math.abs(tm - fm);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestTarget = tm;
+    const search = (depth: number, chosen: number[], usedMask: number, cost: number) => {
+      if (cost >= bestCost) return;
+      if (depth === n) {
+        bestCost = cost;
+        bestPerm = [...chosen];
+        return;
       }
-    }
-    if (bestTarget !== null) {
-      usedTo.add(bestTarget);
+      for (let i = 0; i < indices.length; i++) {
+        if (usedMask & (1 << i)) continue;
+        const d = Math.abs(unmatchedTo[i] - unmatchedFrom[depth]);
+        chosen.push(i);
+        search(depth + 1, chosen, usedMask | (1 << i), cost + d);
+        chosen.pop();
+      }
+    };
+
+    search(0, [], 0, 0);
+    const matched = bestPerm ?? indices.slice(0, n);
+    for (let i = 0; i < n; i++) {
+      const fm = unmatchedFrom[i];
+      const tm = unmatchedTo[matched[i]];
       moves.push({
         fromMidi: fm,
-        toMidi: bestTarget,
+        toMidi: tm,
         fromLabel: midiToNoteName(fm, preferSharps),
-        toLabel: midiToNoteName(bestTarget, preferSharps),
-        diff: bestTarget - fm,
+        toLabel: midiToNoteName(tm, preferSharps),
+        diff: tm - fm,
       });
     }
   }
@@ -199,320 +283,661 @@ function analyzeVoiceLeading(
   };
 }
 
-export function buildTwoFiveOne(
+// --- Shared Musical Chord Recipes (all RH semitones expressed relative to key tonicRef!) ---
+
+const II_MAJOR: ChordRecipe = {
+  roman: 'ii9',
+  rootOffset: 2,
+  symbolSuffix: (b) => (b ? 'm7' : 'm9'),
+  guitarQuality: 'm9',
+  isMinorChord: true,
+  beats: 4,
+  roleTip: '부드럽게 긴장을 여는 서브도미넌트 마이너',
+  rhByStyle: {
+    smoothA: [
+      { semi: 5, interval: 'b3', isGuide: true },
+      { semi: 9, interval: '5', isGuide: false },
+      { semi: 12, interval: 'b7', isGuide: true },
+      { semi: 16, interval: '9', isGuide: false },
+    ],
+    smoothB: [
+      { semi: 0, interval: 'b7', isGuide: true },
+      { semi: 4, interval: '9', isGuide: false },
+      { semi: 5, interval: 'b3', isGuide: true },
+      { semi: 9, interval: '5', isGuide: false },
+    ],
+    shell: [
+      { semi: 5, interval: 'b3', isGuide: true },
+      { semi: 12, interval: 'b7', isGuide: true },
+      { semi: 16, interval: '9', isGuide: false },
+    ],
+    basic: [
+      { semi: 2, interval: '1', isGuide: false },
+      { semi: 5, interval: 'b3', isGuide: true },
+      { semi: 9, interval: '5', isGuide: false },
+      { semi: 12, interval: 'b7', isGuide: true },
+    ],
+  },
+};
+
+const V_MAJOR: ChordRecipe = {
+  roman: 'V13',
+  rootOffset: 7,
+  symbolSuffix: (b) => (b ? '7' : '13'),
+  guitarQuality: '13',
+  isMinorChord: false,
+  beats: 4,
+  roleTip: '3음과 b7음이 토닉(I)으로 강하게 이끄는 도미넌트',
+  rhByStyle: {
+    smoothA: [
+      { semi: 5, interval: 'b7', isGuide: true },
+      { semi: 9, interval: '9', isGuide: false },
+      { semi: 11, interval: '3', isGuide: true },
+      { semi: 16, interval: '13', isGuide: false },
+    ],
+    smoothB: [
+      { semi: -1, interval: '3', isGuide: true },
+      { semi: 4, interval: '13', isGuide: false },
+      { semi: 5, interval: 'b7', isGuide: true },
+      { semi: 9, interval: '9', isGuide: false },
+    ],
+    shell: [
+      { semi: 5, interval: 'b7', isGuide: true },
+      { semi: 11, interval: '3', isGuide: true },
+      { semi: 16, interval: '13', isGuide: false },
+    ],
+    basic: [
+      { semi: 7, interval: '1', isGuide: false },
+      { semi: 11, interval: '3', isGuide: true },
+      { semi: 14, interval: '5', isGuide: false },
+      { semi: 17, interval: 'b7', isGuide: true },
+    ],
+  },
+};
+
+const I_MAJOR: ChordRecipe = {
+  roman: 'Imaj9',
+  rootOffset: 0,
+  symbolSuffix: (b) => (b ? 'maj7' : 'maj9'),
+  guitarQuality: 'maj9',
+  isMinorChord: false,
+  beats: 8,
+  roleTip: '따뜻한 7·9음으로 포근하게 안착하는 토닉 해결',
+  rhByStyle: {
+    smoothA: [
+      { semi: 4, interval: '3', isGuide: true },
+      { semi: 7, interval: '5', isGuide: false },
+      { semi: 11, interval: '7', isGuide: true },
+      { semi: 14, interval: '9', isGuide: false },
+    ],
+    smoothB: [
+      { semi: -1, interval: '7', isGuide: true },
+      { semi: 2, interval: '9', isGuide: false },
+      { semi: 4, interval: '3', isGuide: true },
+      { semi: 7, interval: '5', isGuide: false },
+    ],
+    shell: [
+      { semi: 4, interval: '3', isGuide: true },
+      { semi: 11, interval: '7', isGuide: true },
+      { semi: 14, interval: '9', isGuide: false },
+    ],
+    basic: [
+      { semi: 0, interval: '1', isGuide: false },
+      { semi: 4, interval: '3', isGuide: true },
+      { semi: 7, interval: '5', isGuide: false },
+      { semi: 11, interval: '7', isGuide: true },
+    ],
+  },
+};
+
+const RECIPES_BY_PROGRESSION: Record<AllKeyProgressionId, ChordRecipe[]> = {
+  major_251: [II_MAJOR, V_MAJOR, I_MAJOR],
+
+  minor_251: [
+    {
+      roman: 'iiø7',
+      rootOffset: 2,
+      symbolSuffix: () => 'm7b5',
+      guitarQuality: 'm7b5',
+      isMinorChord: true,
+      isHalfDim: true,
+      beats: 4,
+      roleTip: 'b5음이 애절한 긴장을 여는 하프 디미니시',
+      rhByStyle: {
+        smoothA: [
+          { semi: 5, interval: 'b3', isGuide: true },
+          { semi: 8, interval: 'b5', isGuide: false },
+          { semi: 12, interval: 'b7', isGuide: true },
+          { semi: 14, interval: '1', isGuide: false },
+        ],
+        smoothB: [
+          { semi: 0, interval: 'b7', isGuide: true },
+          { semi: 2, interval: '1', isGuide: false },
+          { semi: 5, interval: 'b3', isGuide: true },
+          { semi: 8, interval: 'b5', isGuide: false },
+        ],
+        shell: [
+          { semi: 5, interval: 'b3', isGuide: true },
+          { semi: 8, interval: 'b5', isGuide: false },
+          { semi: 12, interval: 'b7', isGuide: true },
+        ],
+        basic: [
+          { semi: 2, interval: '1', isGuide: false },
+          { semi: 5, interval: 'b3', isGuide: true },
+          { semi: 8, interval: 'b5', isGuide: false },
+          { semi: 12, interval: 'b7', isGuide: true },
+        ],
+      },
+    },
+    {
+      roman: 'V7alt',
+      rootOffset: 7,
+      symbolSuffix: (b) => (b ? '7b9' : '7alt'),
+      guitarQuality: '7b9',
+      isMinorChord: false,
+      beats: 4,
+      roleTip: 'b9·b13 텐션이 어두운 마이너 해결력을 극대화',
+      rhByStyle: {
+        smoothA: [
+          { semi: 5, interval: 'b7', isGuide: true },
+          { semi: 8, interval: 'b9', isGuide: false },
+          { semi: 11, interval: '3', isGuide: true },
+          { semi: 15, interval: 'b13', isGuide: false },
+        ],
+        smoothB: [
+          { semi: -1, interval: '3', isGuide: true },
+          { semi: 3, interval: 'b13', isGuide: false },
+          { semi: 5, interval: 'b7', isGuide: true },
+          { semi: 8, interval: 'b9', isGuide: false },
+        ],
+        shell: [
+          { semi: 5, interval: 'b7', isGuide: true },
+          { semi: 8, interval: 'b9', isGuide: false },
+          { semi: 11, interval: '3', isGuide: true },
+        ],
+        basic: [
+          { semi: 7, interval: '1', isGuide: false },
+          { semi: 11, interval: '3', isGuide: true },
+          { semi: 14, interval: '5', isGuide: false },
+          { semi: 17, interval: 'b7', isGuide: true },
+          { semi: 20, interval: 'b9', isGuide: false },
+        ],
+      },
+    },
+    {
+      roman: 'im9',
+      rootOffset: 0,
+      symbolSuffix: (b) => (b ? 'm7' : 'm9'),
+      guitarQuality: 'm9',
+      isMinorChord: true,
+      beats: 8,
+      roleTip: '어둡지만 세련된 m9 마이너 토닉 해결',
+      rhByStyle: {
+        smoothA: [
+          { semi: 3, interval: 'b3', isGuide: true },
+          { semi: 7, interval: '5', isGuide: false },
+          { semi: 10, interval: 'b7', isGuide: true },
+          { semi: 14, interval: '9', isGuide: false },
+        ],
+        smoothB: [
+          { semi: -2, interval: 'b7', isGuide: true },
+          { semi: 2, interval: '9', isGuide: false },
+          { semi: 3, interval: 'b3', isGuide: true },
+          { semi: 7, interval: '5', isGuide: false },
+        ],
+        shell: [
+          { semi: 3, interval: 'b3', isGuide: true },
+          { semi: 10, interval: 'b7', isGuide: true },
+          { semi: 14, interval: '9', isGuide: false },
+        ],
+        basic: [
+          { semi: 0, interval: '1', isGuide: false },
+          { semi: 3, interval: 'b3', isGuide: true },
+          { semi: 7, interval: '5', isGuide: false },
+          { semi: 10, interval: 'b7', isGuide: true },
+        ],
+      },
+    },
+  ],
+
+  // 1 - 6 - 2 - 5 Turnaround (4 + 4 + 4 + 4 beats)
+  turnaround_1625: [
+    { ...I_MAJOR, beats: 4, roleTip: '안정적인 토닉(I)에서 순환 루프를 시작' },
+    {
+      roman: 'VI7b9',
+      rootOffset: 9,
+      symbolSuffix: (b) => (b ? '7' : '7b9'),
+      guitarQuality: '7b9',
+      isMinorChord: false,
+      beats: 4,
+      roleTip: 'ii 코드로 강하게 당겨주는 세컨더리 도미넌트 (V7/ii)',
+      rhByStyle: {
+        smoothA: [
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 10, interval: 'b9', isGuide: false },
+          { semi: 13, interval: '3', isGuide: true },
+        ],
+        smoothB: [
+          { semi: 1, interval: '3', isGuide: true },
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 10, interval: 'b9', isGuide: false },
+        ],
+        shell: [
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 10, interval: 'b9', isGuide: false },
+          { semi: 13, interval: '3', isGuide: true },
+        ],
+        basic: [
+          { semi: 1, interval: '3', isGuide: true },
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 9, interval: '1', isGuide: false },
+        ],
+      },
+    },
+    II_MAJOR,
+    V_MAJOR,
+  ],
+
+  // Backdoor 2-5-1: iv9 -> bVII13 -> Imaj9 (4 + 4 + 8 beats)
+  backdoor_251: [
+    {
+      roman: 'iv9',
+      rootOffset: 5,
+      symbolSuffix: (b) => (b ? 'm7' : 'm9'),
+      guitarQuality: 'm9',
+      isMinorChord: true,
+      beats: 4,
+      roleTip: '동주단조에서 빌려온 마이너 4도 (아련함의 시작)',
+      rhByStyle: {
+        smoothA: [
+          { semi: 3, interval: 'b7', isGuide: true },
+          { semi: 7, interval: '9', isGuide: false },
+          { semi: 8, interval: 'b3', isGuide: true },
+          { semi: 12, interval: '5', isGuide: false },
+        ],
+        smoothB: [
+          { semi: 0, interval: '5', isGuide: false },
+          { semi: 3, interval: 'b7', isGuide: true },
+          { semi: 7, interval: '9', isGuide: false },
+          { semi: 8, interval: 'b3', isGuide: true },
+        ],
+        shell: [
+          { semi: 3, interval: 'b7', isGuide: true },
+          { semi: 8, interval: 'b3', isGuide: true },
+          { semi: 12, interval: '5', isGuide: false },
+        ],
+        basic: [
+          { semi: 5, interval: '1', isGuide: false },
+          { semi: 8, interval: 'b3', isGuide: true },
+          { semi: 12, interval: '5', isGuide: false },
+          { semi: 15, interval: 'b7', isGuide: true },
+        ],
+      },
+    },
+    {
+      roman: 'bVII13',
+      rootOffset: 10,
+      symbolSuffix: (b) => (b ? '7' : '13'),
+      guitarQuality: '13',
+      isMinorChord: false,
+      beats: 4,
+      roleTip: '온음 아래 도미넌트 — iv9에서 딱 1음만 내려 부드럽게 연결!',
+      rhByStyle: {
+        smoothA: [
+          { semi: 2, interval: '3', isGuide: true },
+          { semi: 7, interval: '13', isGuide: false },
+          { semi: 8, interval: 'b7', isGuide: true },
+          { semi: 12, interval: '9', isGuide: false },
+        ],
+        smoothB: [
+          { semi: 0, interval: '9', isGuide: false },
+          { semi: 2, interval: '3', isGuide: true },
+          { semi: 7, interval: '13', isGuide: false },
+          { semi: 8, interval: 'b7', isGuide: true },
+        ],
+        shell: [
+          { semi: 2, interval: '3', isGuide: true },
+          { semi: 7, interval: '13', isGuide: false },
+          { semi: 8, interval: 'b7', isGuide: true },
+        ],
+        basic: [
+          { semi: 10, interval: '1', isGuide: false },
+          { semi: 14, interval: '3', isGuide: true },
+          { semi: 17, interval: '5', isGuide: false },
+          { semi: 20, interval: 'b7', isGuide: true },
+        ],
+      },
+    },
+    {
+      ...I_MAJOR,
+      beats: 8,
+      roleTip: 'bVII13에서 온음 위로 스르륵 미끄러져 안착하는 네오소울 토닉',
+      rhByStyle: {
+        smoothA: [
+          { semi: 2, interval: '9', isGuide: false },
+          { semi: 4, interval: '3', isGuide: true },
+          { semi: 7, interval: '5', isGuide: false },
+          { semi: 11, interval: '7', isGuide: true },
+        ],
+        smoothB: I_MAJOR.rhByStyle.smoothB,
+        shell: [
+          { semi: 2, interval: '9', isGuide: false },
+          { semi: 4, interval: '3', isGuide: true },
+          { semi: 11, interval: '7', isGuide: true },
+        ],
+        basic: I_MAJOR.rhByStyle.basic,
+      },
+    },
+  ],
+
+  // 4 - 3 - 6 - 2 - 5 - 1 City Pop / K-Pop / R&B (2 + 2 + 4 + 2 + 2 + 4 = 16 beats)
+  citypop_436251: [
+    {
+      roman: 'IVmaj9',
+      rootOffset: 5,
+      symbolSuffix: (b) => (b ? 'maj7' : 'maj9'),
+      guitarQuality: 'maj9',
+      isMinorChord: false,
+      beats: 2,
+      roleTip: '화사하게 문을 여는 시티팝·K-Pop IV 출발',
+      rhByStyle: {
+        smoothA: [
+          { semi: 4, interval: '7', isGuide: true },
+          { semi: 7, interval: '9', isGuide: false },
+          { semi: 9, interval: '3', isGuide: true },
+          { semi: 12, interval: '5', isGuide: false },
+        ],
+        smoothB: [
+          { semi: 0, interval: '5', isGuide: false },
+          { semi: 4, interval: '7', isGuide: true },
+          { semi: 7, interval: '9', isGuide: false },
+          { semi: 9, interval: '3', isGuide: true },
+        ],
+        shell: [
+          { semi: 4, interval: '7', isGuide: true },
+          { semi: 9, interval: '3', isGuide: true },
+          { semi: 12, interval: '5', isGuide: false },
+        ],
+        basic: [
+          { semi: 5, interval: '1', isGuide: false },
+          { semi: 9, interval: '3', isGuide: true },
+          { semi: 12, interval: '5', isGuide: false },
+          { semi: 16, interval: '7', isGuide: true },
+        ],
+      },
+    },
+    {
+      roman: 'III7#5',
+      rootOffset: 4,
+      symbolSuffix: (b) => (b ? '7' : '7#5'),
+      guitarQuality: '7#5',
+      isMinorChord: false,
+      beats: 2,
+      roleTip: 'vi 마이너로 애절하게 꺾어주는 세컨더리 도미넌트',
+      rhByStyle: {
+        smoothA: [
+          { semi: 2, interval: 'b7', isGuide: true },
+          { semi: 5, interval: 'b9', isGuide: false },
+          { semi: 8, interval: '3', isGuide: true },
+          { semi: 12, interval: '#5', isGuide: false },
+        ],
+        smoothB: [
+          { semi: 0, interval: '#5', isGuide: false },
+          { semi: 2, interval: 'b7', isGuide: true },
+          { semi: 5, interval: 'b9', isGuide: false },
+          { semi: 8, interval: '3', isGuide: true },
+        ],
+        shell: [
+          { semi: 2, interval: 'b7', isGuide: true },
+          { semi: 8, interval: '3', isGuide: true },
+          { semi: 12, interval: '#5', isGuide: false },
+        ],
+        basic: [
+          { semi: 4, interval: '1', isGuide: false },
+          { semi: 8, interval: '3', isGuide: true },
+          { semi: 12, interval: '#5', isGuide: false },
+          { semi: 14, interval: 'b7', isGuide: true },
+        ],
+      },
+    },
+    {
+      roman: 'vi9',
+      rootOffset: 9,
+      symbolSuffix: (b) => (b ? 'm7' : 'm9'),
+      guitarQuality: 'm9',
+      isMinorChord: true,
+      beats: 4,
+      roleTip: 'III7의 긴장을 받아주는 감성 중심 vi 마이너',
+      rhByStyle: {
+        smoothA: [
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 11, interval: '9', isGuide: false },
+          { semi: 12, interval: 'b3', isGuide: true },
+        ],
+        smoothB: [
+          { semi: 0, interval: 'b3', isGuide: true },
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 11, interval: '9', isGuide: false },
+        ],
+        shell: [
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 11, interval: '9', isGuide: false },
+          { semi: 12, interval: 'b3', isGuide: true },
+        ],
+        basic: [
+          { semi: 0, interval: 'b3', isGuide: true },
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 9, interval: '1', isGuide: false },
+        ],
+      },
+    },
+    { ...II_MAJOR, beats: 2, roleTip: '2-5-1 해결 구간으로 자연스럽게 진입' },
+    { ...V_MAJOR, beats: 2, roleTip: 'ii9에서 오른손 1음만 내려 I로 직행' },
+    { ...I_MAJOR, beats: 4, roleTip: '시원하고 따뜻하게 마무리되는 토닉' },
+  ],
+
+  // 1 - 5/7 - 6 - 4 Modern Pop / Ballad (4 + 4 + 4 + 4 beats)
+  pop_1564: [
+    { ...I_MAJOR, beats: 4, roleTip: '밝고 안정적인 팝 발라드 시작 토닉' },
+    {
+      roman: 'V/7',
+      rootOffset: 7,
+      bassOffset: 11, // 1st inversion slash chord! e.g. G/B in C
+      symbolSuffix: () => '',
+      guitarQuality: 'maj',
+      isMinorChord: false,
+      beats: 4,
+      roleTip: '베이스가 반음 내려가며(1→7→6) 매끄럽게 이어주는 슬래시 코드',
+      rhByStyle: {
+        smoothA: [
+          { semi: 2, interval: '5', isGuide: false },
+          { semi: 7, interval: '1', isGuide: true },
+          { semi: 11, interval: '3', isGuide: true },
+          { semi: 14, interval: '5', isGuide: false },
+        ],
+        smoothB: [
+          { semi: -1, interval: '3', isGuide: true },
+          { semi: 2, interval: '5', isGuide: false },
+          { semi: 7, interval: '1', isGuide: true },
+          { semi: 9, interval: '9', isGuide: false },
+        ],
+        shell: [
+          { semi: 2, interval: '5', isGuide: false },
+          { semi: 7, interval: '1', isGuide: true },
+          { semi: 11, interval: '3', isGuide: true },
+        ],
+        basic: [
+          { semi: 7, interval: '1', isGuide: false },
+          { semi: 11, interval: '3', isGuide: true },
+          { semi: 14, interval: '5', isGuide: false },
+        ],
+      },
+    },
+    {
+      roman: 'vi9',
+      rootOffset: 9,
+      symbolSuffix: (b) => (b ? 'm7' : 'm9'),
+      guitarQuality: 'm9',
+      isMinorChord: true,
+      beats: 4,
+      roleTip: 'V/7에서 베이스가 한 칸 더 내려와 감성을 깊게 만드는 vi',
+      rhByStyle: {
+        smoothA: [
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 11, interval: '9', isGuide: false },
+          { semi: 12, interval: 'b3', isGuide: true },
+        ],
+        smoothB: [
+          { semi: 0, interval: 'b3', isGuide: true },
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 11, interval: '9', isGuide: false },
+        ],
+        shell: [
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 12, interval: 'b3', isGuide: true },
+        ],
+        basic: [
+          { semi: 0, interval: 'b3', isGuide: true },
+          { semi: 4, interval: '5', isGuide: false },
+          { semi: 7, interval: 'b7', isGuide: true },
+          { semi: 9, interval: '1', isGuide: false },
+        ],
+      },
+    },
+    {
+      roman: 'IVmaj9',
+      rootOffset: 5,
+      symbolSuffix: (b) => (b ? 'maj7' : 'maj9'),
+      guitarQuality: 'maj9',
+      isMinorChord: false,
+      beats: 4,
+      roleTip: 'vi9에서 딱 1음만 내려 따뜻하게 여운을 남기는 IV',
+      rhByStyle: {
+        smoothA: [
+          { semi: 4, interval: '7', isGuide: true },
+          { semi: 7, interval: '9', isGuide: false },
+          { semi: 9, interval: '3', isGuide: true },
+          { semi: 12, interval: '5', isGuide: false },
+        ],
+        smoothB: [
+          { semi: 0, interval: '5', isGuide: false },
+          { semi: 4, interval: '7', isGuide: true },
+          { semi: 7, interval: '9', isGuide: false },
+          { semi: 9, interval: '3', isGuide: true },
+        ],
+        shell: [
+          { semi: 4, interval: '7', isGuide: true },
+          { semi: 9, interval: '3', isGuide: true },
+          { semi: 12, interval: '5', isGuide: false },
+        ],
+        basic: [
+          { semi: 5, interval: '1', isGuide: false },
+          { semi: 9, interval: '3', isGuide: true },
+          { semi: 12, interval: '5', isGuide: false },
+          { semi: 16, interval: '7', isGuide: true },
+        ],
+      },
+    },
+  ],
+};
+
+export function buildAllKeyProgression(
+  progressionId: AllKeyProgressionId,
   keyRoot: number,
-  mode: TwoFiveMode,
   voicingStyle: TwoFiveVoicingStyle
 ): TwoFiveProgressionData {
-  const preferSharps = getPreferSharpsFor251(keyRoot, mode);
+  const meta =
+    ALL_KEY_PROGRESSIONS.find((p) => p.id === progressionId) ?? ALL_KEY_PROGRESSIONS[0];
+  const preferSharps = getPreferSharps(keyRoot, meta.isMinorKey);
   const keyName = getNoteName(keyRoot, preferSharps);
+  const recipes = RECIPES_BY_PROGRESSION[progressionId];
+  const isBasic = voicingStyle === 'basic';
 
-  const iiPc = (keyRoot + 2) % 12;
-  const vPc = (keyRoot + 7) % 12;
-  const iPc = keyRoot;
-
-  const iiName = getNoteName(iiPc, preferSharps);
-  const vName = getNoteName(vPc, preferSharps);
-  const iName = getNoteName(iPc, preferSharps);
-
-  const iiBass = anchorBassMidi(iiPc);
-  const vBass = anchorBassMidi(vPc);
-  const iBass = anchorBassMidi(iPc);
-
-  // Use a single cohesive octave anchor relative to keyRoot so voice-leading stays identical in all 12 keys!
-  // Reference root = C4 (60), shifted down to F3..E4 (53..64) so RH sits cleanly in C4..G5!
   const tonicRef = keyRoot <= 5 ? 60 + keyRoot : 48 + keyRoot;
 
-  let iiRhOffsets: Array<{ semi: number; interval: string; isGuide: boolean }>;
-  let vRhOffsets: Array<{ semi: number; interval: string; isGuide: boolean }>;
-  let iRhOffsets: Array<{ semi: number; interval: string; isGuide: boolean }>;
+  // Compute one shared octave shift across all chords in the progression to keep RH centered & voice-leading intact
+  const firstMidis = recipes[0].rhByStyle[voicingStyle].map((o) => tonicRef + o.semi);
+  const sharedShift = centerRhCluster(firstMidis, 67);
 
-  // Note: all offsets below are expressed relative to `tonicRef` so smooth voice-leading is mathematically exact!
-  if (mode === 'major') {
-    if (voicingStyle === 'smoothA') {
-      // C Major example (tonicRef = 60):
-      // Dm9:  F4(5), A4(9), C5(12), E5(16) -> intervals of ii: b3, 5, b7, 9
-      // G13:  F4(5), A4(9), B4(11), E5(16) -> intervals of V:  b7, 9, 3, 13  (ONLY C5->B4 moves!)
-      // Cmaj9:E4(4), G4(7), B4(11), D5(14) -> intervals of I:  3, 5, 7, 9
-      iiRhOffsets = [
-        { semi: 5, interval: 'b3', isGuide: true },
-        { semi: 9, interval: '5', isGuide: false },
-        { semi: 12, interval: 'b7', isGuide: true },
-        { semi: 16, interval: '9', isGuide: false },
-      ];
-      vRhOffsets = [
-        { semi: 5, interval: 'b7', isGuide: true },
-        { semi: 9, interval: '9', isGuide: false },
-        { semi: 11, interval: '3', isGuide: true },
-        { semi: 16, interval: '13', isGuide: false },
-      ];
-      iRhOffsets = [
-        { semi: 4, interval: '3', isGuide: true },
-        { semi: 7, interval: '5', isGuide: false },
-        { semi: 11, interval: '7', isGuide: true },
-        { semi: 14, interval: '9', isGuide: false },
-      ];
-    } else if (voicingStyle === 'smoothB') {
-      // C Major example:
-      // Dm9:  C4(0), E4(4), F4(5), A4(9)  -> b7, 9, b3, 5
-      // G13:  B3(-1),E4(4), F4(5), A4(9)  -> 3, 13, b7, 9 (ONLY C4->B3 moves!)
-      // Cmaj9:B3(-1),D4(2), E4(4), G4(7)  -> 7, 9, 3, 5
-      iiRhOffsets = [
-        { semi: 0, interval: 'b7', isGuide: true },
-        { semi: 4, interval: '9', isGuide: false },
-        { semi: 5, interval: 'b3', isGuide: true },
-        { semi: 9, interval: '5', isGuide: false },
-      ];
-      vRhOffsets = [
-        { semi: -1, interval: '3', isGuide: true },
-        { semi: 4, interval: '13', isGuide: false },
-        { semi: 5, interval: 'b7', isGuide: true },
-        { semi: 9, interval: '9', isGuide: false },
-      ];
-      iRhOffsets = [
-        { semi: -1, interval: '7', isGuide: true },
-        { semi: 2, interval: '9', isGuide: false },
-        { semi: 4, interval: '3', isGuide: true },
-        { semi: 7, interval: '5', isGuide: false },
-      ];
-    } else if (voicingStyle === 'shell') {
-      // Light 3-note RH guide+tension over root bass
-      iiRhOffsets = [
-        { semi: 5, interval: 'b3', isGuide: true },
-        { semi: 12, interval: 'b7', isGuide: true },
-        { semi: 16, interval: '9', isGuide: false },
-      ];
-      vRhOffsets = [
-        { semi: 5, interval: 'b7', isGuide: true },
-        { semi: 11, interval: '3', isGuide: true },
-        { semi: 16, interval: '13', isGuide: false },
-      ];
-      iRhOffsets = [
-        { semi: 4, interval: '3', isGuide: true },
-        { semi: 11, interval: '7', isGuide: true },
-        { semi: 14, interval: '9', isGuide: false },
-      ];
-    } else {
-      // Basic root-position 7th chords
-      iiRhOffsets = [
-        { semi: 2, interval: '1', isGuide: false },
-        { semi: 5, interval: 'b3', isGuide: true },
-        { semi: 9, interval: '5', isGuide: false },
-        { semi: 12, interval: 'b7', isGuide: true },
-      ];
-      vRhOffsets = [
-        { semi: 7, interval: '1', isGuide: false },
-        { semi: 11, interval: '3', isGuide: true },
-        { semi: 14, interval: '5', isGuide: false },
-        { semi: 17, interval: 'b7', isGuide: true },
-      ];
-      iRhOffsets = [
-        { semi: 0, interval: '1', isGuide: false },
-        { semi: 4, interval: '3', isGuide: true },
-        { semi: 7, interval: '5', isGuide: false },
-        { semi: 11, interval: '7', isGuide: true },
-      ];
-    }
-  } else {
-    // MINOR 2-5-1 (iiø7 -> V7b9b13 -> im9)
-    if (voicingStyle === 'smoothA') {
-      // C Minor example (tonicRef = 60):
-      // Dm7b5:     F4(5)[b3], Ab4(8)[b5], C5(12)[b7], D5(14)[1]
-      // G7b9b13:   F4(5)[b7], Ab4(8)[b9], B4(11)[3],  Eb5(15)[b13]  (F4 & Ab4 stay! C5->B4, D5->Eb5!)
-      // Cm9:       Eb4(3)[b3],G4(7)[5],   Bb4(10)[b7],D5(14)[9]
-      iiRhOffsets = [
-        { semi: 5, interval: 'b3', isGuide: true },
-        { semi: 8, interval: 'b5', isGuide: false },
-        { semi: 12, interval: 'b7', isGuide: true },
-        { semi: 14, interval: '1', isGuide: false },
-      ];
-      vRhOffsets = [
-        { semi: 5, interval: 'b7', isGuide: true },
-        { semi: 8, interval: 'b9', isGuide: false },
-        { semi: 11, interval: '3', isGuide: true },
-        { semi: 15, interval: 'b13', isGuide: false },
-      ];
-      iRhOffsets = [
-        { semi: 3, interval: 'b3', isGuide: true },
-        { semi: 7, interval: '5', isGuide: false },
-        { semi: 10, interval: 'b7', isGuide: true },
-        { semi: 14, interval: '9', isGuide: false },
-      ];
-    } else if (voicingStyle === 'smoothB') {
-      // C Minor B-Form:
-      // Dm7b5:     C4(0)[b7], D4(2)[1],   F4(5)[b3], Ab4(8)[b5]
-      // G7b9b13:   B3(-1)[3], Eb4(3)[b13],F4(5)[b7], Ab4(8)[b9]
-      // Cm9:       Bb3(-2)[b7],D4(2)[9],  Eb4(3)[b3],G4(7)[5]
-      iiRhOffsets = [
-        { semi: 0, interval: 'b7', isGuide: true },
-        { semi: 2, interval: '1', isGuide: false },
-        { semi: 5, interval: 'b3', isGuide: true },
-        { semi: 8, interval: 'b5', isGuide: false },
-      ];
-      vRhOffsets = [
-        { semi: -1, interval: '3', isGuide: true },
-        { semi: 3, interval: 'b13', isGuide: false },
-        { semi: 5, interval: 'b7', isGuide: true },
-        { semi: 8, interval: 'b9', isGuide: false },
-      ];
-      iRhOffsets = [
-        { semi: -2, interval: 'b7', isGuide: true },
-        { semi: 2, interval: '9', isGuide: false },
-        { semi: 3, interval: 'b3', isGuide: true },
-        { semi: 7, interval: '5', isGuide: false },
-      ];
-    } else if (voicingStyle === 'shell') {
-      iiRhOffsets = [
-        { semi: 5, interval: 'b3', isGuide: true },
-        { semi: 8, interval: 'b5', isGuide: false },
-        { semi: 12, interval: 'b7', isGuide: true },
-      ];
-      vRhOffsets = [
-        { semi: 5, interval: 'b7', isGuide: true },
-        { semi: 8, interval: 'b9', isGuide: false },
-        { semi: 11, interval: '3', isGuide: true },
-      ];
-      iRhOffsets = [
-        { semi: 3, interval: 'b3', isGuide: true },
-        { semi: 10, interval: 'b7', isGuide: true },
-        { semi: 14, interval: '9', isGuide: false },
-      ];
-    } else {
-      iiRhOffsets = [
-        { semi: 2, interval: '1', isGuide: false },
-        { semi: 5, interval: 'b3', isGuide: true },
-        { semi: 8, interval: 'b5', isGuide: false },
-        { semi: 12, interval: 'b7', isGuide: true },
-      ];
-      vRhOffsets = [
-        { semi: 7, interval: '1', isGuide: false },
-        { semi: 11, interval: '3', isGuide: true },
-        { semi: 14, interval: '5', isGuide: false },
-        { semi: 17, interval: 'b7', isGuide: true },
-        { semi: 20, interval: 'b9', isGuide: false },
-      ];
-      iRhOffsets = [
-        { semi: 0, interval: '1', isGuide: false },
-        { semi: 3, interval: 'b3', isGuide: true },
-        { semi: 7, interval: '5', isGuide: false },
-        { semi: 10, interval: 'b7', isGuide: true },
-      ];
-    }
+  const chords: TwoFiveChordStep[] = recipes.map((rec, idx) => {
+    const rootPc = (keyRoot + rec.rootOffset) % 12;
+    const bassPc =
+      rec.bassOffset !== undefined ? (keyRoot + rec.bassOffset) % 12 : rootPc;
+    const rootName = getNoteName(rootPc, preferSharps);
+    const bassName = getNoteName(bassPc, preferSharps);
+    const suffix = rec.symbolSuffix(isBasic);
+    const chordSymbol =
+      rec.bassOffset !== undefined ? `${rootName}${suffix}/${bassName}` : `${rootName}${suffix}`;
+
+    const bassMidi = anchorBassMidi(bassPc);
+    const rhNotes: TwoFiveNote[] = rec.rhByStyle[voicingStyle].map((o) => {
+      const midi = tonicRef + o.semi + sharedShift;
+      return {
+        midi,
+        noteName: midiToNoteName(midi, preferSharps),
+        interval: o.interval,
+        hand: 'rh',
+        isGuideTone: o.isGuide,
+      };
+    });
+
+    return {
+      index: idx,
+      roman: rec.roman,
+      chordSymbol,
+      rootPc,
+      guitarQuality: rec.guitarQuality,
+      isMinorChord: rec.isMinorChord,
+      isHalfDim: rec.isHalfDim,
+      beats: rec.beats,
+      roleTip: rec.roleTip,
+      notes: [
+        {
+          midi: bassMidi,
+          noteName: midiToNoteName(bassMidi, preferSharps),
+          interval: rec.bassOffset !== undefined ? 'Bass' : 'R',
+          hand: 'lh',
+          isGuideTone: false,
+        },
+        ...rhNotes,
+      ],
+    };
+  });
+
+  const links: VoiceLeadingLink[] = [];
+  for (let i = 0; i < chords.length - 1; i++) {
+    links.push(analyzeVoiceLeading(chords[i], chords[i + 1], preferSharps));
   }
 
-  // Center the 3 chords uniformly by computing a shared octave offset so voice-leading is never broken!
-  const sampleMidis = iiRhOffsets.map((o) => tonicRef + o.semi);
-  const centered = centerRhCluster(sampleMidis, 67);
-  const sharedOctaveShift = centered[0] - sampleMidis[0];
-
-  const isBasic = voicingStyle === 'basic';
-  const iiSymbol =
-    mode === 'major' ? (isBasic ? `${iiName}m7` : `${iiName}m9`) : `${iiName}m7b5`;
-  const vSymbol =
-    mode === 'major'
-      ? isBasic
-        ? `${vName}7`
-        : `${vName}13`
-      : isBasic
-        ? `${vName}7b9`
-        : `${vName}7alt`;
-  const iSymbol =
-    mode === 'major'
-      ? isBasic
-        ? `${iName}maj7`
-        : `${iName}maj9`
-      : isBasic
-        ? `${iName}m7`
-        : `${iName}m9`;
-
-  const iiChord: TwoFiveChordStep = {
-    index: 0,
-    roman: mode === 'major' ? 'ii9' : 'iiø7',
-    chordSymbol: iiSymbol,
-    rootPc: iiPc,
-    beats: 4,
-    roleTip:
-      mode === 'major'
-        ? '출발점(서브도미넌트): 부드럽게 긴장을 여는 마이너 코드'
-        : '마이너 출발점(하프 디미니시): b5음이 애절한 긴장감을 만듭니다',
-    notes: [
-      {
-        midi: iiBass,
-        noteName: midiToNoteName(iiBass, preferSharps),
-        interval: 'R',
-        hand: 'lh',
-        isGuideTone: false,
-      },
-      ...buildRhNotes(tonicRef, iiRhOffsets, preferSharps, sharedOctaveShift),
-    ],
-  };
-
-  const vChord: TwoFiveChordStep = {
-    index: 1,
-    roman: mode === 'major' ? 'V13' : 'V7alt',
-    chordSymbol: vSymbol,
-    rootPc: vPc,
-    beats: 4,
-    roleTip:
-      mode === 'major'
-        ? '긴장의 정점(도미넌트): 3음과 b7음이 I 코드로 강하게 이끌어 줍니다'
-        : '얼터드 도미넌트: b9·b13 텐션이 어두운 마이너 I로 해결될 힘을 극대화합니다',
-    notes: [
-      {
-        midi: vBass,
-        noteName: midiToNoteName(vBass, preferSharps),
-        interval: 'R',
-        hand: 'lh',
-        isGuideTone: false,
-      },
-      ...buildRhNotes(tonicRef, vRhOffsets, preferSharps, sharedOctaveShift),
-    ],
-  };
-
-  const iChord: TwoFiveChordStep = {
-    index: 2,
-    roman: mode === 'major' ? 'Imaj9' : 'im9',
-    chordSymbol: iSymbol,
-    rootPc: iPc,
-    beats: 8,
-    roleTip:
-      mode === 'major'
-        ? '안정적 해결(토닉): 따뜻한 7·9음으로 포근하게 착지합니다'
-        : '마이너 해결(토닉): 어둡지만 세련된 m9 울림으로 완성합니다',
-    notes: [
-      {
-        midi: iBass,
-        noteName: midiToNoteName(iBass, preferSharps),
-        interval: 'R',
-        hand: 'lh',
-        isGuideTone: false,
-      },
-      ...buildRhNotes(tonicRef, iRhOffsets, preferSharps, sharedOctaveShift),
-    ],
-  };
-
-  const link1 = analyzeVoiceLeading(iiChord, vChord, preferSharps);
-  const link2 = analyzeVoiceLeading(vChord, iChord, preferSharps);
-
   return {
+    progressionId,
     keyRoot,
-    keyLabel: mode === 'major' ? `${keyName} Major` : `${keyName} Minor`,
-    mode,
+    keyLabel: meta.isMinorKey ? `${keyName} Minor` : `${keyName} Major`,
+    isMinorKey: meta.isMinorKey,
     voicingStyle,
     preferSharps,
-    chords: [iiChord, vChord, iChord],
-    links: [link1, link2],
+    chords,
+    links,
   };
 }
 
 export function getNextKeyRoot(currentKeyRoot: number, pattern: AutoAdvancePattern): number {
   switch (pattern) {
     case 'fourths':
-      return (currentKeyRoot + 5) % 12; // C -> F -> Bb -> Eb ...
+      return (currentKeyRoot + 5) % 12;
     case 'chromatic_down':
-      return (currentKeyRoot + 11) % 12; // C -> B -> Bb -> A ...
+      return (currentKeyRoot + 11) % 12;
     case 'whole_down':
-      return (currentKeyRoot + 10) % 12; // C -> Bb -> Ab -> Gb ...
+      return (currentKeyRoot + 10) % 12;
     case 'random': {
       const candidates = Array.from({ length: 12 }, (_, i) => i).filter(
         (k) => k !== currentKeyRoot
