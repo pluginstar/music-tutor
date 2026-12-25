@@ -21,8 +21,8 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #17181b;
-    color: #f5f7fa;
+    background-color: #2d3036;
+    color: #f4f6f9;
     overflow-x: hidden;
   }
 
@@ -73,12 +73,12 @@ input[type="range"].studio-slider::-moz-range-thumb {
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #17181b;
+  background: #24272d;
 }
 ::-webkit-scrollbar-thumb {
-  background: #363942;
+  background: #4e5461;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4b505c;
+  background: #656d7d;
 }

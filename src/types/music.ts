@@ -165,3 +165,67 @@ export interface GrooveSettings {
   snareLaybackMs: number; // -15..35 ms
   hatDriftMs: number; // 0..20 ms
 }
+
+// --- Multi-Tool Studio & Preset SoundCheck Types ---
+
+export type StudioToolId = 'home' | 'beatmaker' | 'soundcheck';
+
+export type AuditionCategory = 'piano' | 'ep' | 'pad' | 'guitar' | 'bass' | 'drum';
+
+export type AuditionHand = 'lh' | 'rh' | 'drum';
+
+export interface AuditionNoteEvent {
+  /** Start step in 16th-note units (0..totalSteps-1) */
+  step: number;
+  /** Note length in 16th-note units */
+  durationSteps: number;
+  /** MIDI pitch (for drums: GM drum note e.g. 36=Kick, 38=Snare, 42=CHH) */
+  midi: number;
+  /** Hand/role coloring on keyboard and MIDI clip */
+  hand: AuditionHand;
+  /** 0.1..1.0 velocity */
+  velocity?: number;
+  /** Optional index linking this note to a step-by-step practice card */
+  groupIndex?: number;
+}
+
+export interface AuditionStepGroup {
+  label: string;
+  sublabel: string;
+  /** MIDI notes sounded when clicking this practice step */
+  midis: Array<{ midi: number; hand: AuditionHand; velocity?: number }>;
+  /** Start step in the timeline (for highlighting / seeking) */
+  startStep: number;
+}
+
+export type AuditionPhraseMode = 'famous' | 'basic';
+
+export interface AuditionPhrase {
+  id: string;
+  category: AuditionCategory;
+  mode: AuditionPhraseMode;
+  artist?: string;
+  title: string;
+  englishTag: string;
+  difficulty: '초쉬움' | '쉬움' | '감성';
+  whiteKeysOnly?: boolean;
+  bpm: number;
+  swing?: number; // 0..50 (%)
+  totalSteps: 16 | 32 | 64;
+  /** Default musical key label (e.g. "C Major / Am" or "GM Drum Map") */
+  defaultKeyLabel: string;
+  /** Short description of what it sounds like & how to audition presets with it */
+  description: string;
+  /** Practical keyboard playing guide */
+  handGuide: {
+    left?: string;
+    right?: string;
+    tip: string;
+  };
+  /** Acoustic qualities to listen for in the DAW preset */
+  checkpoints: string[];
+  /** Step-by-step practice cards (click to audition & freeze on keyboard) */
+  steps: AuditionStepGroup[];
+  /** Full timed MIDI events for loop playback & Ableton clip view */
+  events: AuditionNoteEvent[];
+}

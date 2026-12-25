@@ -1,10 +1,12 @@
 import React from 'react';
 import {
+  ArrowLeft,
   BookOpen,
   Disc3,
   Drum,
   GraduationCap,
   Layers,
+  LayoutGrid,
   Minus,
   Play,
   Plus,
@@ -14,6 +16,7 @@ import { formatChordName, shouldPreferSharps } from '../data/chords';
 import { AppTab, ChordSlot, EpFxSettings, GrooveSettings, MixerSettings } from '../types/music';
 
 interface HeaderTransportProps {
+  onBackHome?: () => void;
   activeTab: AppTab;
   onTabChange: (tab: AppTab) => void;
   isPlaying: boolean;
@@ -40,6 +43,7 @@ const NAV_TABS: Array<{ id: AppTab; label: string; icon: React.ComponentType<{ c
 ];
 
 export const HeaderTransport: React.FC<HeaderTransportProps> = ({
+  onBackHome,
   activeTab,
   onTabChange,
   isPlaying,
@@ -65,13 +69,27 @@ export const HeaderTransport: React.FC<HeaderTransportProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Top Row: Brand + Main Navigation Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-[#2b2d33]">
-          <div className="flex items-center gap-2.5 py-3.5">
-            <h1 className="font-[var(--font-display)] text-[22px] font-bold tracking-[-0.02em] text-[#f5f7fa] leading-none [text-box-trim:trim-both] [text-box-edge:cap_alphabetic]">
-              BeatMaker
-            </h1>
-            <span className="inline-flex items-center leading-none text-[10px] font-mono font-bold uppercase tracking-wider text-[#e8a317] [text-box-trim:trim-both] [text-box-edge:cap_alphabetic]">
-              NEO-SOUL · LO-FI
-            </span>
+          <div className="flex items-center gap-3 py-3">
+            {onBackHome && (
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#24262c] hover:bg-[#2f323a] border border-[#3a3e48] text-xs font-medium text-[#d5dbe6] transition-colors cursor-pointer"
+                title="4개 도구 선택 화면으로 돌아가기"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 text-[#e8a317]" />
+                <LayoutGrid className="w-3.5 h-3.5 text-[#939aa6] hidden sm:inline" />
+                <span>도구 선택</span>
+              </button>
+            )}
+            <div className="flex items-center gap-2.5">
+              <h1 className="font-[var(--font-display)] text-[22px] font-bold tracking-[-0.02em] text-[#f5f7fa] leading-none [text-box-trim:trim-both] [text-box-edge:cap_alphabetic]">
+                BeatMaker
+              </h1>
+              <span className="inline-flex items-center leading-none text-[10px] font-mono font-bold uppercase tracking-wider text-[#e8a317] [text-box-trim:trim-both] [text-box-edge:cap_alphabetic]">
+                NEO-SOUL · LO-FI
+              </span>
+            </div>
           </div>
 
           {/* 4 Learning Modules Navigation */}
