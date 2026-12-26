@@ -168,7 +168,7 @@ export interface GrooveSettings {
 
 // --- Multi-Tool Studio & Preset SoundCheck Types ---
 
-export type StudioToolId = 'home' | 'beatmaker' | 'soundcheck' | 'scalejam' | 'twofiveone';
+export type StudioToolId = 'home' | 'beatmaker' | 'soundcheck' | 'scalejam' | 'chorddrill';
 
 export type AuditionCategory = 'piano' | 'ep' | 'pad' | 'guitar' | 'bass' | 'drum';
 

@@ -16,7 +16,7 @@ import {
   Square,
   Volume2,
 } from 'lucide-react';
-import { twoFiveOneEngine } from '../audio/twoFiveOneEngine';
+import { chordDrillEngine } from '../audio/chordDrillEngine';
 import { midiToNoteName } from '../data/chords';
 import {
   ALL_KEY_PROGRESSIONS,
@@ -25,12 +25,12 @@ import {
   buildAllKeyProgression,
   CIRCLE_OF_FOURTHS_KEYS,
   getNextKeyRoot,
-  TwoFiveVoicingStyle,
+  ChordDrillVoicingStyle,
   VOICING_STYLE_META,
-} from '../data/twoFiveOne';
+} from '../data/chordDrill';
 import { GuitarFretboard } from './GuitarFretboard';
 
-interface TwoFiveOneToolProps {
+interface ChordDrillToolProps {
   onBackHome: () => void;
 }
 
@@ -80,10 +80,10 @@ function loadPracticedKeys(): Set<string> {
   }
 }
 
-export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) => {
+export const ChordDrillTool: React.FC<ChordDrillToolProps> = ({ onBackHome }) => {
   const [progressionId, setProgressionId] = useState<AllKeyProgressionId>('major_251');
   const [keyRoot, setKeyRoot] = useState<number>(0); // C
-  const [voicingStyle, setVoicingStyle] = useState<TwoFiveVoicingStyle>('smoothA');
+  const [voicingStyle, setVoicingStyle] = useState<ChordDrillVoicingStyle>('smoothA');
   const [selectedChordIdx, setSelectedChordIdx] = useState<number>(0);
   const [instrumentView, setInstrumentView] = useState<'piano' | 'guitar'>('piano');
 
@@ -147,7 +147,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
   }, [keyRoot, autoAdvance, progressionId, voicingStyle]);
 
   useEffect(() => {
-    twoFiveOneEngine.setProgression(progression);
+    chordDrillEngine.setProgression(progression);
   }, [progression]);
 
   const handleCycleEnd = useCallback(() => {
@@ -155,13 +155,13 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
     if (pattern === 'off') return;
     const nextRoot = getNextKeyRoot(keyRootRef.current, pattern);
     const nextProg = buildAllKeyProgression(progIdRef.current, nextRoot, voicingRef.current);
-    twoFiveOneEngine.setProgression(nextProg);
+    chordDrillEngine.setProgression(nextProg);
     keyRootRef.current = nextRoot;
     setKeyRoot(nextRoot);
   }, []);
 
   useEffect(() => {
-    twoFiveOneEngine.setOptions({
+    chordDrillEngine.setOptions({
       bpm,
       playChords: !shedMode,
       playDrums: drumsEnabled,
@@ -170,7 +170,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
   }, [bpm, shedMode, drumsEnabled, handleCycleEnd]);
 
   useEffect(() => {
-    const unsub = twoFiveOneEngine.subscribe((st) => {
+    const unsub = chordDrillEngine.subscribe((st) => {
       setIsPlaying(st.isPlaying);
       setBarIndex(st.barIndex);
       setBeatInBar(st.beatInBar);
@@ -178,7 +178,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
     });
     return () => {
       unsub();
-      twoFiveOneEngine.stop();
+      chordDrillEngine.stop();
     };
   }, []);
 
@@ -209,9 +209,9 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
 
   const handleTogglePlay = useCallback(() => {
     if (isPlaying) {
-      twoFiveOneEngine.stop();
+      chordDrillEngine.stop();
     } else {
-      void twoFiveOneEngine.start(progression);
+      void chordDrillEngine.start(progression);
     }
   }, [isPlaying, progression]);
 
@@ -261,7 +261,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
           const cmd = status & 0xf0;
           if (cmd === 0x90 && vel > 0) {
             setUserPressedMidis((prev) => new Set(prev).add(note));
-            void twoFiveOneEngine.playSingleNote(note);
+            void chordDrillEngine.playSingleNote(note);
           } else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) {
             setUserPressedMidis((prev) => {
               if (!prev.has(note)) return prev;
@@ -364,7 +364,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
               <button
                 type="button"
                 onClick={() => {
-                  twoFiveOneEngine.stop();
+                  chordDrillEngine.stop();
                   onBackHome();
                 }}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#424752] hover:bg-[#4e5461] border border-[#565c6b] text-xs font-medium text-[#e2e7f0] transition-colors cursor-pointer"
@@ -375,7 +375,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
               </button>
               <div className="flex items-baseline gap-2">
                 <h1 className="font-[var(--font-display)] text-[20px] font-bold tracking-[-0.02em] text-[#f4f6f9] leading-none">
-                  TwoFiveOne
+                  ChordDrill
                 </h1>
                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#f0a922]">
                   ALL 12 KEYS · 6 PROGRESSIONS
@@ -729,14 +729,14 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
                   key={`${ch.index}-${ch.chordSymbol}`}
                   onClick={() => {
                     setSelectedChordIdx(ch.index);
-                    void twoFiveOneEngine.previewChord(ch, false);
+                    void chordDrillEngine.previewChord(ch, false);
                   }}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       setSelectedChordIdx(ch.index);
-                      void twoFiveOneEngine.previewChord(ch, false);
+                      void chordDrillEngine.previewChord(ch, false);
                     }
                   }}
                   className={`rounded-xl border p-3.5 text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
@@ -760,7 +760,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedChordIdx(ch.index);
-                          void twoFiveOneEngine.previewChord(ch, true);
+                          void chordDrillEngine.previewChord(ch, true);
                         }}
                         title="아르페지오로 펼쳐 듣기"
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#3c414d] hover:bg-[#494f5d] border border-[#545b6b] text-[10px] text-[#e2e7f0] cursor-pointer"
@@ -875,7 +875,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
                           className="cursor-pointer group"
                           onMouseDown={(e) => {
                             e.preventDefault();
-                            void twoFiveOneEngine.playSingleNote(midi);
+                            void chordDrillEngine.playSingleNote(midi);
                             flashUserMidi(midi);
                           }}
                         >
@@ -971,7 +971,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
                           className="cursor-pointer group"
                           onMouseDown={(e) => {
                             e.preventDefault();
-                            void twoFiveOneEngine.playSingleNote(midi);
+                            void chordDrillEngine.playSingleNote(midi);
                             flashUserMidi(midi);
                           }}
                         >
@@ -1044,7 +1044,7 @@ export const TwoFiveOneTool: React.FC<TwoFiveOneToolProps> = ({ onBackHome }) =>
       </main>
 
       <footer className="border-t border-[#444955] py-3.5 text-center text-[11px] text-[#aeb6c4]">
-        TwoFiveOne · 전 12키 6대 핵심 코드진행 보이스리딩 마스터 · Space 키로 루프 재생/정지
+        ChordDrill · 전 12키 6대 핵심 코드진행 보이스리딩 드릴 · Space 키로 루프 재생/정지
       </footer>
     </div>
   );

@@ -1,7 +1,7 @@
 import { midiToFrequency } from '../data/chords';
-import { TwoFiveChordStep, TwoFiveProgressionData } from '../data/twoFiveOne';
+import { ChordDrillChordStep, ChordDrillProgressionData } from '../data/chordDrill';
 
-export interface TwoFiveTransportState {
+export interface ChordDrillTransportState {
   isPlaying: boolean;
   /** 0..3 across the 4-bar (16-beat) cycle */
   barIndex: number;
@@ -9,9 +9,9 @@ export interface TwoFiveTransportState {
   chordIndex: number; // -1 when stopped, else 0..chords.length-1
 }
 
-type TwoFiveListener = (state: TwoFiveTransportState) => void;
+type ChordDrillListener = (state: ChordDrillTransportState) => void;
 
-class TwoFiveOneAudioEngine {
+class ChordDrillAudioEngine {
   private ctx: AudioContext | null = null;
   private compBus: GainNode | null = null;
   private bassBus: GainNode | null = null;
@@ -25,20 +25,20 @@ class TwoFiveOneAudioEngine {
   private uiTimers: number[] = [];
 
   // Live parameters
-  private progression: TwoFiveProgressionData | null = null;
+  private progression: ChordDrillProgressionData | null = null;
   private bpm = 86;
   private playChords = true;
   private playDrums = true;
   private onCycleEndCallback: (() => void) | null = null;
 
-  private listeners = new Set<TwoFiveListener>();
+  private listeners = new Set<ChordDrillListener>();
 
-  public subscribe(listener: TwoFiveListener): () => void {
+  public subscribe(listener: ChordDrillListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
-  private emit(state: TwoFiveTransportState): void {
+  private emit(state: ChordDrillTransportState): void {
     for (const l of this.listeners) l(state);
   }
 
@@ -106,7 +106,7 @@ class TwoFiveOneAudioEngine {
     for (let i = 0; i < nLen; i++) nd[i] = Math.random() * 2 - 1;
   }
 
-  public setProgression(prog: TwoFiveProgressionData): void {
+  public setProgression(prog: ChordDrillProgressionData): void {
     this.progression = prog;
   }
 
@@ -251,7 +251,7 @@ class TwoFiveOneAudioEngine {
     }
   }
 
-  public async previewChord(chord: TwoFiveChordStep, arpeggio = false): Promise<void> {
+  public async previewChord(chord: ChordDrillChordStep, arpeggio = false): Promise<void> {
     const ctx = await this.ensureContext();
     const now = ctx.currentTime + 0.01;
     const sorted = [...chord.notes].sort((a, b) => a.midi - b.midi);
@@ -269,9 +269,9 @@ class TwoFiveOneAudioEngine {
   }
 
   private getChordSlotAtBeat(
-    prog: TwoFiveProgressionData,
+    prog: ChordDrillProgressionData,
     beatInCycle: number
-  ): { chordIndex: number; beatWithinChord: number; chord: TwoFiveChordStep } {
+  ): { chordIndex: number; beatWithinChord: number; chord: ChordDrillChordStep } {
     let cursor = 0;
     for (let i = 0; i < prog.chords.length; i++) {
       const ch = prog.chords[i];
@@ -283,7 +283,7 @@ class TwoFiveOneAudioEngine {
     return { chordIndex: 0, beatWithinChord: 0, chord: prog.chords[0] };
   }
 
-  public async start(prog: TwoFiveProgressionData): Promise<void> {
+  public async start(prog: ChordDrillProgressionData): Promise<void> {
     this.progression = prog;
     const ctx = await this.ensureContext();
     if (this.isPlaying) return;
@@ -312,7 +312,7 @@ class TwoFiveOneAudioEngine {
 
   private scheduleBeat(
     ctx: AudioContext,
-    prog: TwoFiveProgressionData,
+    prog: ChordDrillProgressionData,
     beatInCycle: number,
     totalBeats: number,
     time: number
@@ -414,4 +414,4 @@ class TwoFiveOneAudioEngine {
   }
 }
 
-export const twoFiveOneEngine = new TwoFiveOneAudioEngine();
+export const chordDrillEngine = new ChordDrillAudioEngine();

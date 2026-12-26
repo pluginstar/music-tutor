@@ -9,7 +9,7 @@ export type AllKeyProgressionId =
   | 'citypop_436251'
   | 'pop_1564';
 
-export type TwoFiveVoicingStyle = 'basic' | 'shell' | 'smoothA' | 'smoothB';
+export type ChordDrillVoicingStyle = 'basic' | 'shell' | 'smoothA' | 'smoothB';
 
 export type AutoAdvancePattern = 'off' | 'fourths' | 'chromatic_down' | 'whole_down' | 'random';
 
@@ -104,7 +104,7 @@ export const CIRCLE_OF_FOURTHS_KEYS: CircleKeyInfo[] = [
   { pitchClass: 7, majorLabel: 'G', minorLabel: 'Gm', preferSharps: true, sharpsOrFlats: '1#' },
 ];
 
-export interface TwoFiveNote {
+export interface ChordDrillNote {
   midi: number;
   noteName: string;
   interval: string;
@@ -112,7 +112,7 @@ export interface TwoFiveNote {
   isGuideTone: boolean;
 }
 
-export interface TwoFiveChordStep {
+export interface ChordDrillChordStep {
   index: number;
   roman: string;
   chordSymbol: string;
@@ -122,7 +122,7 @@ export interface TwoFiveChordStep {
   isHalfDim?: boolean;
   beats: 2 | 4 | 8;
   roleTip: string;
-  notes: TwoFiveNote[];
+  notes: ChordDrillNote[];
 }
 
 export interface VoiceLeadingLink {
@@ -134,19 +134,19 @@ export interface VoiceLeadingLink {
   summary: string;
 }
 
-export interface TwoFiveProgressionData {
+export interface ChordDrillProgressionData {
   progressionId: AllKeyProgressionId;
   keyRoot: number;
   keyLabel: string;
   isMinorKey: boolean;
-  voicingStyle: TwoFiveVoicingStyle;
+  voicingStyle: ChordDrillVoicingStyle;
   preferSharps: boolean;
-  chords: TwoFiveChordStep[];
+  chords: ChordDrillChordStep[];
   links: VoiceLeadingLink[];
 }
 
 export const VOICING_STYLE_META: Array<{
-  id: TwoFiveVoicingStyle;
+  id: ChordDrillVoicingStyle;
   label: string;
   shortDesc: string;
 }> = [
@@ -188,7 +188,7 @@ interface ChordRecipe {
   isHalfDim?: boolean;
   beats: 2 | 4 | 8;
   roleTip: string;
-  rhByStyle: Record<TwoFiveVoicingStyle, RhOffsetSpec[]>;
+  rhByStyle: Record<ChordDrillVoicingStyle, RhOffsetSpec[]>;
 }
 
 function getPreferSharps(keyRoot: number, isMinorKey: boolean): boolean {
@@ -212,8 +212,8 @@ function centerRhCluster(midis: number[], targetCenter = 67): number {
 }
 
 function analyzeVoiceLeading(
-  from: TwoFiveChordStep,
-  to: TwoFiveChordStep,
+  from: ChordDrillChordStep,
+  to: ChordDrillChordStep,
   preferSharps: boolean
 ): VoiceLeadingLink {
   const fromRh = from.notes.filter((n) => n.hand === 'rh').map((n) => n.midi).sort((a, b) => a - b);
@@ -853,8 +853,8 @@ const RECIPES_BY_PROGRESSION: Record<AllKeyProgressionId, ChordRecipe[]> = {
 export function buildAllKeyProgression(
   progressionId: AllKeyProgressionId,
   keyRoot: number,
-  voicingStyle: TwoFiveVoicingStyle
-): TwoFiveProgressionData {
+  voicingStyle: ChordDrillVoicingStyle
+): ChordDrillProgressionData {
   const meta =
     ALL_KEY_PROGRESSIONS.find((p) => p.id === progressionId) ?? ALL_KEY_PROGRESSIONS[0];
   const preferSharps = getPreferSharps(keyRoot, meta.isMinorKey);
@@ -868,7 +868,7 @@ export function buildAllKeyProgression(
   const firstMidis = recipes[0].rhByStyle[voicingStyle].map((o) => tonicRef + o.semi);
   const sharedShift = centerRhCluster(firstMidis, 67);
 
-  const chords: TwoFiveChordStep[] = recipes.map((rec, idx) => {
+  const chords: ChordDrillChordStep[] = recipes.map((rec, idx) => {
     const rootPc = (keyRoot + rec.rootOffset) % 12;
     const bassPc =
       rec.bassOffset !== undefined ? (keyRoot + rec.bassOffset) % 12 : rootPc;
@@ -879,7 +879,7 @@ export function buildAllKeyProgression(
       rec.bassOffset !== undefined ? `${rootName}${suffix}/${bassName}` : `${rootName}${suffix}`;
 
     const bassMidi = anchorBassMidi(bassPc);
-    const rhNotes: TwoFiveNote[] = rec.rhByStyle[voicingStyle].map((o) => {
+    const rhNotes: ChordDrillNote[] = rec.rhByStyle[voicingStyle].map((o) => {
       const midi = tonicRef + o.semi + sharedShift;
       return {
         midi,
